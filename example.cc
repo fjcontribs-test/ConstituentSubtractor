@@ -26,15 +26,7 @@
 // along with this code. If not, see <http://www.gnu.org/licenses/>.
 //----------------------------------------------------------------------
 
-#include <iostream>
-#include <iomanip>
 
-#include "fastjet/PseudoJet.hh"
-#include "fastjet/ClusterSequenceArea.hh"
-#include "fastjet/Selector.hh"
-#include "fastjet/tools/JetMedianBackgroundEstimator.hh"
-#include <sstream>
-#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh
 #include "example.hh"
 
 
@@ -84,7 +76,10 @@ int main(){
   bge_rho.set_jet_density_class(scalarPtDensity); // this changes the computation of pt of patches from vector sum to scalar sum. Theoretically, the scalar sum seems more reasonable.
   bge_rho.set_particles(full_event);
 
+  // subtractor:
+  //----------------------------------------------------------
   contrib::ConstituentSubtractor subtractor(&bge_rho);
+
   // this sets the same background estimator to be used for deltaMass density, rho_m, as for pt density, rho:
   subtractor.use_common_bge_for_rho_and_rhom(true); // for massless input particles it does not make any difference (rho_m is always zero)
   cout << subtractor.description() << endl;
@@ -125,7 +120,7 @@ int main(){
 	 << ", rap = " << subtracted_jet.rap()
 	 << ", mass = " << subtracted_jet.m()
 	 << ", width = " << width(subtracted_jet) << endl;
-  }
+	 }
   cout << endl;
 
   return 0;

@@ -22,10 +22,17 @@
 #include <iostream>
 #include <sstream>
 #include <vector>
+#include <iomanip>
 
 #include "fastjet/PseudoJet.hh"
+#include "fastjet/ClusterSequenceArea.hh"
+#include "fastjet/Selector.hh"
+#include "fastjet/tools/JetMedianBackgroundEstimator.hh"
+#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh
 
 
+// \class JetWidth
+// computes the jet width used as one shape in the example
 class JetWidth : public fastjet::FunctionOfPseudoJet<double>{
 public:
 

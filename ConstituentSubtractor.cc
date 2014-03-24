@@ -26,10 +26,23 @@ FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh
 
 namespace contrib{
 
+
+  /// Constructor that takes a pointer to a background estimator for
+  /// rho and optionally a pointer to a background estimator for
+  /// rho_m.
+  ConstituentSubtractor::ConstituentSubtractor(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom, double alpha, double maxDeltaR) :
+    _bge_rho(bge_rho), _bge_rhom(bge_rhom), _common_bge(false), 
+    _externally_supplied_rho_rhom(false), _alpha(alpha), _max_deltaR(maxDeltaR){
+    if (_max_deltaR>0) _use_max_deltaR=true;
+    else _use_max_deltaR=false;
+  }
+
+
   // Constructor that takes an externally supplied value for rho and, optionally, for rho_m.
-  ConstituentSubtractor:: ConstituentSubtractor(double rho, double rhom, double alpha, float maxDeltaR) :      
-    _bge_rho(0), _bge_rhom(0), _common_bge(false),
-    _rho(rho), _rhom(rhom), _externally_supplied_rho_rhom(true), _alpha(alpha), _maxDeltaR(maxDeltaR) {
+  ConstituentSubtractor::ConstituentSubtractor(double rho, double rhom, double alpha, double maxDeltaR) :      
+    _bge_rho(0), _bge_rhom(0), _common_bge(false), _rho(rho), _rhom(rhom), _externally_supplied_rho_rhom(true), _alpha(alpha), _max_deltaR(maxDeltaR) {
+    if (_max_deltaR>0) _use_max_deltaR=true;
+    else _use_max_deltaR=false;
     assert(_rho  >= 0);
     assert(_rhom >= 0);
   }
@@ -38,11 +51,10 @@ namespace contrib{
 
 
   // the action on a given jet
-  fastjet::PseudoJet ConstituentSubtractor::operator()(const PseudoJet &jet) const{
+  fastjet::PseudoJet ConstituentSubtractor::result(const PseudoJet &jet) const{
     // make sure we have a BGE or a rho value
     if (!_bge_rho && !_externally_supplied_rho_rhom){
-      std::cout << "ConstituentSubtractor::operator(): generic subtraction needs a BackgroundEstimator or a value for rho. Throwing." << std::endl;
-      throw;
+      throw Error("ConstituentSubtractor::result() constituent subtraction needs a BackgroundEstimator or a value for rho.");
     }
 
 
@@ -57,10 +69,10 @@ namespace contrib{
     //----------------------------------------------------------------------
     // determinating what to do with rho_m and storing the rho and rho_m values for each ghost. Since the estimated background densities, rho and rho_m, may be position-dependent, separate value of background densities is stored for each ghost. 
     bool use_rhom=false;
-    std::vector<float> rho;
-    std::vector<float> rhom;
+    std::vector<double> rho;
+    std::vector<double> rhom;
     if (_externally_supplied_rho_rhom){
-      if (_rhom>1e-6) use_rhom=true;
+      use_rhom=true;
       for (unsigned int j=0;j<nGhosts; j++){
 	rho.push_back(_rho);
 	rhom.push_back(_rhom);
@@ -91,33 +103,33 @@ namespace contrib{
 
     //----------------------------------------------------------------------
     // computing and sorting the distances, deltaR
-    double maxDeltaR_squared=pow(_maxDeltaR,2); 
+    double maxDeltaR_squared=pow(_max_deltaR,2); 
     double alpha_times_two=_alpha*2.;
-    std::vector<std::pair<float,int> > deltaRs;  // the first element is deltaR, the second element is only the index in the vector used for sorting
+    std::vector<std::pair<double,int> > deltaRs;  // the first element is deltaR, the second element is only the index in the vector used for sorting
     std::vector<int> particle_indices_unsorted;
     std::vector<int> ghost_indices_unsorted;
     for (unsigned int i=0;i<nParticles; i++){
       double pt_factor=1.;
       if (fabs(alpha_times_two)>1e-5) pt_factor=pow(particles[i].pt(),alpha_times_two);
       for (unsigned int j=0;j<nGhosts; j++){
-	double deltaR = ghosts[j].squared_distance(particles[i])*pt_factor;
-	if (deltaR<=maxDeltaR_squared){
+	double deltaR_squared = ghosts[j].squared_distance(particles[i])*pt_factor;
+	if (!_use_max_deltaR || deltaR_squared<=maxDeltaR_squared){
 	  particle_indices_unsorted.push_back(i);
 	  ghost_indices_unsorted.push_back(j);
 	  int deltaRs_size=deltaRs.size();  // current position
-	  deltaRs.push_back(std::make_pair(deltaR,deltaRs_size));
+	  deltaRs.push_back(std::make_pair(deltaR_squared,deltaRs_size));
 	}
       }
     }
-    sort(deltaRs.begin(),deltaRs.end(),FunctionUsedForSorting);
+    std::sort(deltaRs.begin(),deltaRs.end(),ConstituentSubtractor::_function_used_for_sorting);
     unsigned long nStoredPairs=deltaRs.size();
 
     //----------------------------------------------------------------------
     // the iterative process. Here, only finding the fractions of pt or deltaM to be corrected. The actual correction of particles is done later.
-    std::vector<float> ghosts_fraction_of_pt(nGhosts,1.);
-    std::vector<float> particles_fraction_of_pt(nParticles,1.);
-    std::vector<float> ghosts_fraction_of_mtMinusPt(nGhosts,1.);
-    std::vector<float> particles_fraction_of_mtMinusPt(nParticles,1.);
+    std::vector<double> ghosts_fraction_of_pt(nGhosts,1.);
+    std::vector<double> particles_fraction_of_pt(nParticles,1.);
+    std::vector<double> ghosts_fraction_of_mtMinusPt(nGhosts,1.);
+    std::vector<double> particles_fraction_of_mtMinusPt(nParticles,1.);
     for (unsigned long iindices=0;iindices<nStoredPairs;++iindices){
       int particle_index=particle_indices_unsorted[deltaRs[iindices].second];
       int ghost_index=ghost_indices_unsorted[deltaRs[iindices].second];
@@ -169,9 +181,6 @@ namespace contrib{
 
 
 
-
-
-
   void ConstituentSubtractor::use_common_bge_for_rho_and_rhom(bool value){ 
     if (value){
       if (_bge_rhom)  // checking if a BackGroundEstimator for rho_m is already provided
@@ -202,22 +211,22 @@ namespace contrib{
   }
 
 
-  void ConstituentSubtractor::SetMaxDeltaR(float maxDeltaR){
-    if (maxDeltaR>0)  _maxDeltaR=maxDeltaR;
-    else std::cout << "maxDeltaR is not positive!!! The original value will be used." << std::endl; 
+  void ConstituentSubtractor::set_max_deltaR(double max_deltaR){
+    if (max_deltaR>0){
+      _use_max_deltaR=true;
+      _max_deltaR=max_deltaR;
+    }
+    else _use_max_deltaR=false; 
   }
 
 
-  void ConstituentSubtractor::SetAlpha(double alpha){
+  void ConstituentSubtractor::set_alpha(double alpha){
     _alpha=alpha;
   }
 
  
-  //------------------------------------------------------------------------
-
-  bool FunctionUsedForSorting(std::pair<float,int> i,std::pair<float, int> j){
-    if( i.first < j.first ) return true;
-    else return false;
+  bool ConstituentSubtractor::_function_used_for_sorting(std::pair<double,int> i,std::pair<double, int> j){
+    return (i.first < j.first);
   }
 
 

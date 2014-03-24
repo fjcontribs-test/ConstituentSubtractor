@@ -32,6 +32,7 @@
 #include <fastjet/tools/JetMedianBackgroundEstimator.hh>
 #include <fastjet/PseudoJet.hh>
 #include <fastjet/tools/BackgroundEstimatorBase.hh>
+#include "fastjet/tools/Transformer.hh" // to derive Subtractor from Transformer
 
 #include <algorithm>
 
@@ -58,39 +59,36 @@ namespace contrib{
 /// 3. use the ConstituentSubtractor class to subtract the background in the following way:
 ///   contrib::ConstituentSubtractor subtractor(&_bge_rho);
 ///   subtractor.use_common_bge_for_rho_and_rhom(true);  // recommended, useful only for massive input particles
-///   subtractor.SetAlpha(1);  // optional
-///   subtractor.SetMaxDeltaR(2);  // optional
+///   subtractor.set_alpha(1);  // optional
+///   subtractor.set_max_deltaR(2);  // optional
 ///   PseudoJet subtracted_jet = subtractor(_set_of_particles);
 ///
-/// The class accounts for rapidity-dependent background densities, rho and rho_m.
+/// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m.
 ///
-class ConstituentSubtractor{
+  class ConstituentSubtractor : public fastjet::Transformer{
 public:
   /// default ctor
   ConstituentSubtractor() : 
-    _bge_rho(0), _bge_rhom(0), _common_bge(false), 
-    _externally_supplied_rho_rhom(false) {}
+    _bge_rho(0), _bge_rhom(0), _common_bge(false), _externally_supplied_rho_rhom(false), _alpha(0), _max_deltaR(-1), _use_max_deltaR(false){}
 
   /// Constructor that takes a pointer to a background estimator for
   /// rho and optionally a pointer to a background estimator for
   /// rho_m.  If the latter is not supplied, rho_m is assumed to
   /// always be zero (this behaviour can be changed by calling
-  /// use_common_bge_for_rho_and_rhom). The ConstituentSubtractor is able to work with eta dependent calculation of rho in BackgroundEstimatorBase.
-  ConstituentSubtractor(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom=0, double alpha=0, float maxDeltaR=1000) :
-    _bge_rho(bge_rho), _bge_rhom(bge_rhom), _common_bge(false), 
-      _externally_supplied_rho_rhom(false), _alpha(alpha), _maxDeltaR(maxDeltaR)  {}
+  /// use_common_bge_for_rho_and_rhom).
+  ConstituentSubtractor(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom=0, double alpha=0, double maxDeltaR=-1);
 
   /// Constructor that takes an externally supplied value for rho and rho_m.
-  ConstituentSubtractor(double rho, double rhom=0, double alpha=0, float maxDeltaR=1000);
+  ConstituentSubtractor(double rho, double rhom=0, double alpha=0, double maxDeltaR=-1);
   
   /// default dtor
-  ~ConstituentSubtractor(){}
+  virtual ~ConstituentSubtractor(){}
 
   /// a description of what this class does
-  std::string description() const;
+  virtual std::string description() const;
 
   /// action of the correction on a given jet. The output is PseudoJet object with subtracted constituents
-  fastjet::PseudoJet operator()(const fastjet::PseudoJet &) const;
+  virtual fastjet::PseudoJet result(const fastjet::PseudoJet &jet) const;
 
 
 
@@ -98,30 +96,31 @@ public:
   void use_common_bge_for_rho_and_rhom(bool value=true);
 
 
-  /// method to change the maxDeltaR value. For particle-ghosts pairs with deltaR>maxDeltaR the iterative process stops. The default value is 1000, i.e. by default this parameter has no effect
-  void SetMaxDeltaR(float maxDeltaR);
-
   /// method to change the alpha-parameter figuring in the distance measure deltaR. The larger the alpha, the more are preferred to be corrected the low pt particles. The default value is 0, i.e. by default the standard deltaR definition is used: deltaR=sqrt(deltay^2 + deltaphi^2)
-  void SetAlpha(double alpha);
+  void set_alpha(double alpha);
+
+
+  /// method to change the max_deltaR value. For particle-ghost pairs with deltaR>max_deltaR the iterative process stops. When max_deltaR<=0, the max_deltaR parameter is not used (no upper limit on deltaR). The default value is -1, i.e. by default there is no upper limit for possible deltaR values. 
+  void set_max_deltaR(double max_deltaR);
 
 
 
+/// This function returns true if the first argument is smaller than the second argument, otherwise returns false. The comparison is done only on the first element in the two pairs. This function is used to sort in ascending order the deltaR values for each pair particle-ghost while keeping track of particles and ghosts
+  static bool _function_used_for_sorting(std::pair<double,int> i,std::pair<double, int> j);
 
 protected:
+
+
   fastjet::BackgroundEstimatorBase *_bge_rho, *_bge_rhom;
   bool _common_bge;
   double _rho, _rhom;
   bool _externally_supplied_rho_rhom;
   double _alpha;
-  float _maxDeltaR;
+  double _max_deltaR;
+  bool _use_max_deltaR;
 };
 
 
-
-//------------------------------------------------------------------------
-/// \function FunctionUsedForSorting
-/// This function returns true if the first argument is smaller than the second argument, otherwise returns false. The comparison is done only on the first element in the two pairs. This function is used to sort in ascending order the deltaR values for each pair particle-ghost while keeping track of particles and ghosts
-  bool FunctionUsedForSorting(std::pair<float,int> i,std::pair<float, int> j);
 
 
 
