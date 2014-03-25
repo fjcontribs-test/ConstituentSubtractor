@@ -1,7 +1,6 @@
 ConstituentSubtractor is part of the fastjet-contrib project.
 
-The GenericSubtractor class allows one to subtract pile-up
-contamination from jet shapes as described in
+The ConstituentSubtractor class corrects jets for background contamination at particle-level as described in
 
    Particle-level pileup subtraction for jets and jet shapes
    Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner
