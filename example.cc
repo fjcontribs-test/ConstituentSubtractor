@@ -54,7 +54,7 @@ int main(){
   // do the clustering with ghosts and get the jets
   //----------------------------------------------------------
   JetDefinition jet_def(antikt_algorithm, 0.7);
-  float ghost_area=0.01;  // the density of ghosts can be changed through this variable
+  double ghost_area=0.01;  // the density of ghosts can be changed through this variable
   AreaDefinition area_def(active_area_explicit_ghosts,GhostedAreaSpec(4.0,1,ghost_area));  // in this step, the ghosts are added among the constituents of the jets
 
   ClusterSequenceArea clust_seq_hard(hard_event, jet_def, area_def);
