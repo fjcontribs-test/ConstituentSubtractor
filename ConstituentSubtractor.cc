@@ -2,7 +2,7 @@
 // Questions/comments: berta@ipnp.troja.mff.cuni.cz, Martin.Spousta@cern.ch, David.W.Miller@uchicago.edu, Rupert.Leitner@mff.cuni.cz
 //
 // Copyright (c) 2014-, Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner
-// $Id:$
+// $Id$
 //----------------------------------------------------------------------
 // This file is part of FastJet contrib.
 //

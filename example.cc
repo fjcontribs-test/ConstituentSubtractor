@@ -5,7 +5,7 @@
 //  ./example < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
 //----------------------------------------------------------------------
 
-// $Id: example.cc $
+// $Id$
 //
 // Copyright (c) 2014-,  Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner
 //
