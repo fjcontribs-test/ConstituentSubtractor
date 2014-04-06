@@ -1,13 +1,11 @@
+// $Id$
+//
 //----------------------------------------------------------------------
 // Example on how to use this contribution
 //
 // run it with
 //  ./example < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
 //----------------------------------------------------------------------
-
-// $Id: example.cc $
-//
-// Copyright (c) 2014-,  Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner
 //
 //----------------------------------------------------------------------
 // This file is part of FastJet contrib.
