@@ -1,3 +1,41 @@
+2015-11-02  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	set version number to 1.1.0
+
+	* Makefile:
+	- added "-fPIC" CXX flag
+
+	
+        * ConstituentSubtractor.hh:
+	* ConstituentSubtractor.cc:
+	- updated output for result(PseudoJet): copying the "user_index" from the input jet and its constituents to the output corrected jet and its constituents
+	- discarded the original max_deltaR parameter, and replaced it by parameter max_standardDeltaR defined as  standardDeltaR=sqrt(deltay^2 + deltaphi^2). This new parameter restricts the usage of ghost-particle pairs which have too large distance standardDeltaR, i.e. not the distance deltaR which is the standardDeltaR multiplied by other factors as in the previous version.
+	- added a new multiplicative factor (sin(theta_i))^polarAngleExp into the definition of distance for a ghost-particle pair. Angle theta_i is the polar angle of partile i. The polarAngleExp is a free parameter with default value polarAngleExp=0, i.e. the default definition of deltaR has not changed wrt previous version. It can be changed using set_polarAngleExp member function
+	- changed the structure of the package and its member functions
+		- the standard usage with result(PseudoJet) is the same and it gives the same results as in previous version
+		- new member functions are available to simplify the whole event subtraction: subtract_event, set_background_estimator, set_scalar_background_density, see example file example_whole_event.cc
+	- similar changes as in GenericSubtractor due to FJ>=3.1:
+		- added set_common_bge_for_rho_and_rhom() and removed use_common_bge_for_rho_and_rhom()
+		- added set_use_bge_rhom_rhom() to tweak how rho_m is obtained  when ConstituentSubtractor has been constructed with two estimators
+	        - altered common_bge_for_rho_and_rhom() and added use_bge_rhom_rhom() to retrieve the behaviour
+        	- added a warning when rhom is non-zero and unused
+
+	
+	
+	* example_whole_event.cc:
+	* example_whole_event.ref:
+	-new files: example in which the ConstituentSubtractor is used for the whole event
+
+
+	* functions.h:
+	-new file: contains useful functions for the example files
+
+	* example.hh:
+	-removed. Content moved to file functions.h
+	
+
+	
 2014-04-06  Peter Berta <berta@ipnp.troja.mff.cuni.cz>
 
         * VERSION

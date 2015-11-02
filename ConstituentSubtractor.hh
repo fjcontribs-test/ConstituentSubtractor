@@ -33,6 +33,7 @@
 #include <fastjet/PseudoJet.hh>
 #include <fastjet/tools/BackgroundEstimatorBase.hh>
 #include "fastjet/tools/Transformer.hh" // to derive Subtractor from Transformer
+#include "fastjet/LimitedWarning.hh"
 
 #include <algorithm>
 
@@ -60,8 +61,12 @@ namespace contrib{
 ///   contrib::ConstituentSubtractor subtractor(&_bge_rho);
 ///   subtractor.use_common_bge_for_rho_and_rhom(true);  // recommended, useful only for massive input particles
 ///   subtractor.set_alpha(1);  // optional
-///   subtractor.set_max_deltaR(2);  // optional
+///   subtractor.set_max_standardDeltaR(1);  // optional
+///   subtractor.set_polarAngleExp(1);  // optional
 ///   PseudoJet subtracted_jet = subtractor(_set_of_particles);
+///
+/// The distance used for matching between particle i and ghost k is defined as:
+/// deltaR_{i,k}=pT_i * sin(theta_i)^polarAngleExp * sqrt((y_i-y_k)^2 + (phi_i-phi_k)^2)
 ///
 /// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m.
 ///
@@ -69,17 +74,13 @@ namespace contrib{
 public:
   /// default ctor
   ConstituentSubtractor() : 
-    _bge_rho(0), _bge_rhom(0), _common_bge(false), _externally_supplied_rho_rhom(false), _alpha(0), _max_deltaR(-1), _use_max_deltaR(false){}
+    _bge_rho(0), _bge_rhom(0), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _alpha(0), _polarAngleExp(0), _max_standardDeltaR(-1), _use_max_standardDeltaR(false),_ghost_area(0.01),_ghosts_constructed(false),_max_eta(0),_ghosts(0),_ghosts_area(0){}
 
-  /// Constructor that takes a pointer to a background estimator for
-  /// rho and optionally a pointer to a background estimator for
-  /// rho_m.  If the latter is not supplied, rho_m is assumed to
-  /// always be zero (this behaviour can be changed by calling
-  /// use_common_bge_for_rho_and_rhom).
-  ConstituentSubtractor(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom=0, double alpha=0, double maxDeltaR=-1);
+  /// Constructor that takes a pointer to a background estimator for rho and optionally a pointer to a background estimator for rho_m.  If the latter is not supplied, rho_m is assumed to always be zero (this behaviour can be changed by calling use_common_bge_for_rho_and_rhom).
+  ConstituentSubtractor(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom=0, double alpha=0, double max_standardDeltaR=-1);
 
   /// Constructor that takes an externally supplied value for rho and rho_m.
-  ConstituentSubtractor(double rho, double rhom=0, double alpha=0, double maxDeltaR=-1);
+  ConstituentSubtractor(double rho, double rhom=0, double alpha=0, double max_standardDeltaR=-1);
   
   /// default dtor
   virtual ~ConstituentSubtractor(){}
@@ -90,18 +91,39 @@ public:
   /// action of the correction on a given jet. The output is PseudoJet object with subtracted constituents
   virtual fastjet::PseudoJet result(const fastjet::PseudoJet &jet) const;
 
+  /// do the constituent subtraction for the input particles using the provided background proxies. The output is a vector with corrected particles - particles with zero corrected pt are removed. 
+  std::vector<fastjet::PseudoJet>  do_subtraction(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const &backgroundProxies) const;
+
+    /// do the subtraction of the whole event - more user-friendly approach. The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned. The ghosts are added automatically inside this method up to max_eta.
+  std::vector<fastjet::PseudoJet>  subtract_event(std::vector<fastjet::PseudoJet>  particles, double max_eta);
 
 
-  /// when only one background estimator, bge_rho, is specified, calling this method with argument true, causes rho_m to be calculated from the same background estimator as rho, instead of being set to zero. Currently this only works if the estimator is a JetMedianBackgroundEstimator (or derived from it), and makes use of that class's set_jet_density_class(...) method.
-  void use_common_bge_for_rho_and_rhom(bool value=true);
+    /// Set the pointer to a background estimator for rho and optionally a pointer to a background estimator for rho_m.  If the latter is not supplied, rho_m is assumed to always be zero (this behaviour can be changed by calling use_common_bge_for_rho_and_rhom).
+  void set_background_estimator(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom=0);
+
+
+  /// Set the scalar background densities rho and rho_m.
+  void set_scalar_background_density(double rho, double rhom=0);
+  
+
+  /// when only one background estimator, bge_rho, is specified, calling this method with argument true, causes rho_m to be calculated from the same background estimator as rho, instead of being set to zero. Currently this only works if the estimator is a JetMedianBackgroundEstimator or other estimator which has such function.
+  void set_common_bge_for_rho_and_rhom(bool value=true);
+
+/// when two background estimators are used (one for rho, the second for rho_m), setting this to true will result in rho_m being estimated using bge_rhom->rho_m() instead of bge_rhom->rho().
+  void set_use_bge_rhom_rhom(bool value=true);
 
 
   /// method to change the alpha-parameter figuring in the distance measure deltaR. The larger the alpha, the more are preferred to be corrected the low pt particles. The default value is 0, i.e. by default the standard deltaR definition is used: deltaR=sqrt(deltay^2 + deltaphi^2)
   void set_alpha(double alpha);
 
+  /// method to change the parameter polarAngleExp
+  void set_polarAngleExp(double polarAngleExp);
 
-  /// method to change the max_deltaR value. For particle-ghost pairs with deltaR>max_deltaR the iterative process stops. When max_deltaR<=0, the max_deltaR parameter is not used (no upper limit on deltaR). The default value is -1, i.e. by default there is no upper limit for possible deltaR values. 
-  void set_max_deltaR(double max_deltaR);
+  /// method to change the parameter ghost_area
+  void set_ghost_area(double ghost_area);
+
+  /// method to change the free parameter max_standardDeltaR. The standard deltaR is defined as standardDeltaR=sqrt(deltay^2 + deltaphi^2). The particle-ghost pairs with standardDeltaR>max_standardDeltaR are not used. When max_standardDeltaR<=0, the max_standardDeltaR parameter is not used (no upper limit on standardDeltaR). The default value is -1, i.e. by default there is no upper limit for possible standardDeltaR values. 
+  void set_max_standardDeltaR(double max_standardDeltaR);
 
 
 
@@ -109,19 +131,24 @@ public:
   static bool _function_used_for_sorting(std::pair<double,int> i,std::pair<double, int> j);
 
 protected:
-
+  void construct_ghosts_uniformly(double max_eta);
+  std::vector<fastjet::PseudoJet> get_background_proxies_from_ghosts(std::vector<fastjet::PseudoJet> const &ghosts,std::vector<double> const &ghosts_area) const;
 
   fastjet::BackgroundEstimatorBase *_bge_rho, *_bge_rhom;
-  bool _common_bge;
+  bool _common_bge, _rhom_from_bge_rhom;
   double _rho, _rhom;
-  bool _externally_supplied_rho_rhom;
+  bool _externally_supplied_rho_rhom, _use_rhom;
   double _alpha;
-  double _max_deltaR;
-  bool _use_max_deltaR;
+  double _polarAngleExp;
+  double _max_standardDeltaR;
+  bool _use_max_standardDeltaR;
+  double _ghost_area;
+  bool _ghosts_constructed;
+  double _max_eta;
+  std::vector<fastjet::PseudoJet> _ghosts;
+  std::vector<double> _ghosts_area;
+  static LimitedWarning _warning_unused_rhom;
 };
-
-
-
 
 
 

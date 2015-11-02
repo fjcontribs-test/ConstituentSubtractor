@@ -1,2 +1,7 @@
-2014/10/13: in trunk version: copying the "user_index" for jet and its constituents from original jet to the corrected jet
+2015/11/0: relaease of version 1.1.0:
+	   - adds FastJet v3.1 rho_m support
+	   - simplified way for Constituent Subtraction of the whole event
+	   - updated the meaning of parameter max_deltaR
+	   - added new parameter to the definition of the distance
+	   - added examples for the whole event subtraction
 2014/04/06: release of version 1.0.0
