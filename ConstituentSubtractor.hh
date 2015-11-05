@@ -45,30 +45,18 @@ namespace contrib{
 
 //------------------------------------------------------------------------
 /// \class ConstituentSubtractor
-/// A class to perform subtraction of background, e.g. pileup, from a jet at particle-level. The output is a jet with corrected constituents.
+/// A class to perform subtraction of background, e.g. pileup, from a set of particles at particle-level. The output is a jet or the whole event with corrected constituents.
 ///
-/// This class corrects the input particles for background contamination with th algorithm described in:
+/// This class corrects the input particles for background contamination with the algorithm described in:
 /// Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner [arXiv:1403.3108]
-/// Usage (see example.cc for more details):
-/// 1. estimate the background with the help of object
-///    fastjet::JetMedianBackgroundEstimator _bge_rho;
-/// 2. create an object:
-///    fastjet::PseudoJet _set_of_particles;
-/// which contains real particles and ghosts among its constituents. There are two alternatives for this:
-///    a) for the subtraction of a particular jet, define active jet area before clustering
-///    b) for the subtraction of the whole event, add the ghosts manually among the jet constituents, uniformly distributed in y-phi plane. Alternatively, the  option a) can be used with large radius (>20) in the C/A clustering algorithm.
-/// 3. use the ConstituentSubtractor class to subtract the background in the following way:
-///   contrib::ConstituentSubtractor subtractor(&_bge_rho);
-///   subtractor.use_common_bge_for_rho_and_rhom(true);  // recommended, useful only for massive input particles
-///   subtractor.set_alpha(1);  // optional
-///   subtractor.set_max_standardDeltaR(1);  // optional
-///   subtractor.set_polarAngleExp(1);  // optional
-///   PseudoJet subtracted_jet = subtractor(_set_of_particles);
+///
+/// For individual jet background subtraction, see example.cc
+/// For whole event background subtraction before jet clustering, see example_whole_event.cc
 ///
 /// The distance used for matching between particle i and ghost k is defined as:
 /// deltaR_{i,k}=pT_i * sin(theta_i)^polarAngleExp * sqrt((y_i-y_k)^2 + (phi_i-phi_k)^2)
 ///
-/// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m.
+/// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m. The user is encouraged to use them.
 ///
   class ConstituentSubtractor : public fastjet::Transformer{
 public:
