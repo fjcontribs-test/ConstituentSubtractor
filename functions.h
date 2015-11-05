@@ -1,4 +1,4 @@
-// $Id: functions.h 2014-10-31 berta $
+// $Id$
 //
 //----------------------------------------------------------------------
 // This file is part of FastJet contrib.

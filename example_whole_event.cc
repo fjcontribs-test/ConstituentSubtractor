@@ -1,4 +1,4 @@
-// $Id: example_whole_event.cc  2015-10-31  berta $
+// $Id$
 //
 //----------------------------------------------------------------------
 // Example on how to do pileup correction on the whole event
