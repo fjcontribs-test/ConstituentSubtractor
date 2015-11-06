@@ -25,7 +25,7 @@
 //----------------------------------------------------------------------
 
 
-#include "functions.h"
+#include "functions.hh"
 
 
 using namespace std;
