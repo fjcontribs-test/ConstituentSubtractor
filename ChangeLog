@@ -1,3 +1,31 @@
+2016-02-09  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	set version number to 1.1.1
+
+        * ConstituentSubtractor.hh:
+	* ConstituentSubtractor.cc:
+	- Faster algorithm for subtraction in the "do_subtraction" member function.
+	- New member function: subtract_event_using_charged_info
+		- whole event subtraction
+		- 4 additional inputs: two vectors of PseudoJets for charged background and charged signal, and two doubles, charged background scale (CBS) and charged signal scale (CSS)
+		- the scales CBS and CSS scale the input charged particles. Useful if one assumes correlation between charged and neutral particles or in case the inputs from calorimeter are miscalibrated wrt tracks. In case CBS=CSS=0, the input charged particles are not used. In case CBS=CSS=1, the input charged particles are not scaled. Recommending to try several combinations for CBS and CSS from range [0.8, 1.5].
+		- the background estimation is built in this function using GridMedianBackgroundEstimator with possibility to rescale
+		- see example file "example_whole_event_using_charged_info.cc" for usage
+
+	
+	* example_whole_event_using_charged_info.cc:
+	* example_whole_event_using_charged_info.ref:
+	- New files: example in which the ConstituentSubtractor is used for the whole event subtraction using tracking information for charged particles
+
+
+	* functions.h:
+	- Updated function "read_event". Now, obtaining also the vectors of charged particles originating from signal and background.
+
+
+
+
+	
 2015-11-05  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:
@@ -20,7 +48,11 @@
 		- added set_use_bge_rhom_rhom() to tweak how rho_m is obtained  when ConstituentSubtractor has been constructed with two estimators
 	        - altered common_bge_for_rho_and_rhom() and added use_bge_rhom_rhom() to retrieve the behaviour
         	- added a warning when rhom is non-zero and unused
+	- Updated the terminology:
+		- ghosts - soft particles distributed with high density
+		- background proxies - particles used in the "do_subtraction" member function. They can be obtained from ghosts or in other way. Previously, these particles were also called "ghosts"
 
+	
 	
 	
 	* example_whole_event.cc:

@@ -64,7 +64,7 @@ public:
 
 
 // read in input particles                                                                                                                                                              
-void read_event(vector<PseudoJet> &hard_event, vector<PseudoJet> &full_event){
+void read_event(vector<PseudoJet> &hard_event, vector<PseudoJet> &full_event, vector<PseudoJet> *hard_event_charged=0, vector<PseudoJet> *pileup_event_charged=0){
   string line;
   int  nsub  = 0; // counter to keep track of which sub-event we're reading                                                                                                             
   while (getline(cin, line)) {
@@ -78,11 +78,19 @@ void read_event(vector<PseudoJet> &hard_event, vector<PseudoJet> &full_event){
       nsub += 1;
     }
     if (line.substr(0,1) == "#") {continue;}
-    double px,py,pz,E;
-    linestream >> px >> py >> pz >> E;
+    double px,py,pz,E,pid,charge;
+    linestream >> px >> py >> pz >> E >> pid >> charge;
     PseudoJet particle(px,py,pz,E);
 
-    // push event onto back of full_event vector                                                                                                                                        
+    // push event onto back of full_event vector                                                                                                                                      
+
+    if ( nsub <= 1 ) {
+      if (hard_event_charged && fabs(charge)>0.99) hard_event_charged->push_back(particle);
+    }
+    else {
+      if (pileup_event_charged && fabs(charge)>0.99) pileup_event_charged->push_back(particle);
+    }
+
     full_event.push_back(particle);
   }
 

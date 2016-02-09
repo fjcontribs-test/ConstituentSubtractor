@@ -16,7 +16,7 @@ check_script = ../utils/check.sh
 # things that are specific to this contrib
 NAME=ConstituentSubtractor
 SRCS=ConstituentSubtractor.cc
-EXAMPLES=example_whole_event example
+EXAMPLES=example_whole_event example_whole_event_using_charged_info example
 INSTALLED_HEADERS=ConstituentSubtractor.hh
 #------------------------------------------------------------------------
 
