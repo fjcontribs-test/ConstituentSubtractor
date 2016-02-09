@@ -23,6 +23,7 @@
 //----------------------------------------------------------------------
 
 #include "ConstituentSubtractor.hh"
+//#include <ctime>
 
 
 FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh
@@ -179,7 +180,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
 
-  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::do_subtraction(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const &backgroundProxies) const{
+  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::do_subtraction(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const &backgroundProxies,std::vector<fastjet::PseudoJet> *remaining_backgroundProxies) const{
     unsigned int nBackgroundProxies=backgroundProxies.size();
     unsigned int nParticles=particles.size();
 
@@ -199,26 +200,56 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     double alpha_times_two=_alpha*2.;
     double polarAngleExp_times_two=_polarAngleExp*2.;
     std::vector<std::pair<double,int> > deltaRs;  // the first element is deltaR, the second element is only the index in the vector used for sorting
-    std::vector<int> particle_indices_unsorted;
-    std::vector<int> proxy_indices_unsorted;
+    std::vector<int> particle_indices_unsorted, proxy_indices_unsorted;
+    particle_indices_unsorted.resize(nBackgroundProxies*nParticles);
+    proxy_indices_unsorted.resize(nBackgroundProxies*nParticles);
+    deltaRs.resize(nBackgroundProxies*nParticles);
+
+    std::vector<fastjet::PseudoJet>  backgroundProxies_sorted=backgroundProxies;
+    std::vector<fastjet::PseudoJet>  particles_sorted=particles;
+    //std::sort(backgroundProxies_sorted.begin(),backgroundProxies_sorted.end(),ConstituentSubtractor::_rap_sorting);
+    //std::sort(particles_sorted.begin(),particles_sorted.end(),ConstituentSubtractor::_rap_sorting);
+
+    std::vector<double> backgroundProxies_phi,backgroundProxies_rap,backgroundProxies_pt,backgroundProxies_mt;
+    for (unsigned int j=0;j<nBackgroundProxies; j++){
+      backgroundProxies_phi.push_back(backgroundProxies_sorted[j].phi());
+      backgroundProxies_rap.push_back(backgroundProxies_sorted[j].rap());
+      backgroundProxies_pt.push_back(backgroundProxies_sorted[j].pt());
+      backgroundProxies_mt.push_back(backgroundProxies_sorted[j].mt());
+    }
+    std::vector<double> particles_phi,particles_rap,particles_pt,particles_mt;
+    for (unsigned int j=0;j<nParticles; j++){
+      particles_phi.push_back(particles_sorted[j].phi());
+      particles_rap.push_back(particles_sorted[j].rap());
+      particles_pt.push_back(particles_sorted[j].pt());
+      particles_mt.push_back(particles_sorted[j].mt());
+    }
+
+    unsigned long nStoredPairs=0;
     for (unsigned int i=0;i<nParticles; i++){
       double pt_factor=1.;
-      if (fabs(alpha_times_two)>1e-5) pt_factor=pow(particles[i].pt(),alpha_times_two);
+      if (fabs(alpha_times_two)>1e-5) pt_factor=pow(particles_pt[i],alpha_times_two);
       double polarAngle_factor=1.;
-      if (fabs(polarAngleExp_times_two)>1e-5) polarAngle_factor=pow(particles[i].pt()/sqrt(particles[i].pt2()+particles[i].pz()*particles[i].pz()),polarAngleExp_times_two);
+      if (fabs(polarAngleExp_times_two)>1e-5) polarAngle_factor=pow(particles_pt[i]/sqrt(particles_sorted[i].pt2()+particles_sorted[i].pz()*particles_sorted[i].pz()),polarAngleExp_times_two);
       for (unsigned int j=0;j<nBackgroundProxies; j++){
-	double standardDeltaR_squared = backgroundProxies[j].squared_distance(particles[i]);
+	double deltaPhi=fabs(backgroundProxies_phi[j]-particles_phi[i]);
+	if (deltaPhi>pi) deltaPhi=twopi-deltaPhi;
+	double deltaRap=backgroundProxies_rap[j]-particles_rap[i];
+	double standardDeltaR_squared = deltaPhi*deltaPhi+deltaRap*deltaRap;
 	if (!_use_max_standardDeltaR || standardDeltaR_squared<=max_standardDeltaR_squared){
 	  double deltaR_squared = standardDeltaR_squared*pt_factor*polarAngle_factor;
-	  particle_indices_unsorted.push_back(i);
-	  proxy_indices_unsorted.push_back(j);
-	  int deltaRs_size=deltaRs.size();  // current position
-	  deltaRs.push_back(std::make_pair(deltaR_squared,deltaRs_size));
+	  particle_indices_unsorted[nStoredPairs]=i;
+	  proxy_indices_unsorted[nStoredPairs]=j;
+	  deltaRs[nStoredPairs]=std::make_pair(deltaR_squared,nStoredPairs);
+	  nStoredPairs++;
 	}
       }
     }
+    particle_indices_unsorted.resize(nStoredPairs);
+    proxy_indices_unsorted.resize(nStoredPairs);
+    deltaRs.resize(nStoredPairs);
+
     std::sort(deltaRs.begin(),deltaRs.end(),ConstituentSubtractor::_function_used_for_sorting);
-    unsigned long nStoredPairs=deltaRs.size();
 
     //----------------------------------------------------------------------
     // the iterative process. Here, only finding the fractions of pt or deltaM to be corrected. The actual correction of particles is done later.
@@ -231,8 +262,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       int proxy_index=proxy_indices_unsorted[deltaRs[iindices].second];
 
       if (backgroundProxies_fraction_of_pt[proxy_index]>0 && particles_fraction_of_pt[particle_index]>0){
-	//	double ratio_pt=particles[particle_index].pt()*particles_fraction_of_pt[particle_index]/rho[proxy_index]/backgroundProxies[proxy_index].area()/backgroundProxies_fraction_of_pt[proxy_index];
-	double ratio_pt=particles[particle_index].pt()*particles_fraction_of_pt[particle_index]/backgroundProxies[proxy_index].pt()/backgroundProxies_fraction_of_pt[proxy_index];
+	double ratio_pt=particles_pt[particle_index]*particles_fraction_of_pt[particle_index]/backgroundProxies_pt[proxy_index]/backgroundProxies_fraction_of_pt[proxy_index];
 	if (ratio_pt>1){
 	  particles_fraction_of_pt[particle_index]*=1-1./ratio_pt;
 	  backgroundProxies_fraction_of_pt[proxy_index]=-1;
@@ -243,8 +273,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	}
       }
       if (_use_rhom && backgroundProxies_fraction_of_mtMinusPt[proxy_index]>0 && particles_fraction_of_mtMinusPt[particle_index]>0){
-	//	double ratio_mtMinusPt=(particles[particle_index].mt()-particles[particle_index].pt())*particles_fraction_of_mtMinusPt[particle_index]/rhom[proxy_index]/backgroundProxies[proxy_index].area()/backgroundProxies_fraction_of_mtMinusPt[proxy_index];
-	double ratio_mtMinusPt=(particles[particle_index].mt()-particles[particle_index].pt())*particles_fraction_of_mtMinusPt[particle_index]/(backgroundProxies[proxy_index].mt()-backgroundProxies[proxy_index].pt())/backgroundProxies_fraction_of_mtMinusPt[proxy_index];
+	double ratio_mtMinusPt=(particles_mt[particle_index]-particles_pt[particle_index])*particles_fraction_of_mtMinusPt[particle_index]/(backgroundProxies_mt[proxy_index]-backgroundProxies_pt[proxy_index])/backgroundProxies_fraction_of_mtMinusPt[proxy_index];
 	if (ratio_mtMinusPt>1){
 	  particles_fraction_of_mtMinusPt[particle_index]*=1-1./ratio_mtMinusPt;
 	  backgroundProxies_fraction_of_mtMinusPt[proxy_index]=-1;
@@ -259,17 +288,28 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     //----------------------------------------------------------------------
     // do the actual correction for particles:
     std::vector<fastjet::PseudoJet> subtracted_particles;
-    for (unsigned int i=0;i<particles_fraction_of_pt.size(); i++){
+    for (unsigned int i=0;i<nParticles; i++){
       if (particles_fraction_of_pt[i]<=0) continue;  // particles with zero pt are not used (but particles with zero mtMinusPt are used)
-      double rapidity=particles[i].rap();
-      double azimuth=particles[i].phi();
-      double subtracted_pt=0;
-      if (particles_fraction_of_pt[i]>0) subtracted_pt=particles[i].pt()*particles_fraction_of_pt[i];
+      double rapidity=particles_rap[i];
+      double azimuth=particles_phi[i];
+      double subtracted_pt=particles_pt[i]*particles_fraction_of_pt[i];
       double subtracted_mtMinusPt=0;
-      if (particles_fraction_of_mtMinusPt[i]>0) subtracted_mtMinusPt=(particles[i].mt()-particles[i].pt())*particles_fraction_of_mtMinusPt[i];
+      if (particles_fraction_of_mtMinusPt[i]>0) subtracted_mtMinusPt=(particles_mt[i]-particles_pt[i])*particles_fraction_of_mtMinusPt[i];
       PseudoJet subtracted_const(subtracted_pt*cos(azimuth),subtracted_pt*sin(azimuth),(subtracted_pt+subtracted_mtMinusPt)*sinh(rapidity),(subtracted_pt+subtracted_mtMinusPt)*cosh(rapidity));
-      subtracted_const.set_user_index(particles[i].user_index());
+      subtracted_const.set_user_index(particles_sorted[i].user_index());
       subtracted_particles.push_back(subtracted_const);
+    }
+    if (remaining_backgroundProxies){
+      for (unsigned int i=0;i<nParticles; i++){
+	double rapidity=backgroundProxies_rap[i];
+	double azimuth=backgroundProxies_phi[i];
+	double subtracted_pt=0;
+	if (backgroundProxies_fraction_of_pt[i]>0) subtracted_pt=backgroundProxies_pt[i]*backgroundProxies_fraction_of_pt[i];
+	double subtracted_mtMinusPt=0;
+	if (backgroundProxies_fraction_of_mtMinusPt[i]>0) subtracted_mtMinusPt=(backgroundProxies_mt[i]-backgroundProxies_pt[i])*backgroundProxies_fraction_of_mtMinusPt[i];
+	PseudoJet subtracted_const(subtracted_pt*cos(azimuth),subtracted_pt*sin(azimuth),(subtracted_pt+subtracted_mtMinusPt)*sinh(rapidity),(subtracted_pt+subtracted_mtMinusPt)*cosh(rapidity));
+	remaining_backgroundProxies->push_back(subtracted_const);
+      }
     }
 
     return subtracted_particles;
@@ -279,6 +319,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
   void ConstituentSubtractor::set_common_bge_for_rho_and_rhom(bool value){ 
+    if (!_bge_rho)  throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed when _bge_rho is not set!");
     if (value){
       if (_bge_rhom) throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed in the presence of an existing background estimator for rho_m.");
       if (_externally_supplied_rho_rhom) throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed when supplying externally the values for rho and rho_m.");
@@ -321,10 +362,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     if ( _externally_supplied_rho_rhom){
       descr << "ConstituentSubtractor using externally supplied rho = " << _rho << " and rho_m = " << _rhom << " to describe the background";
     } else {
-      if (_bge_rhom) {
+      if (_bge_rhom && _bge_rho) {
 	descr << "ConstituentSubtractor using [" << _bge_rho->description() << "] and [" << _bge_rhom->description() << "] to estimate the background";
       } else {
-	descr << "ConstituentSubtractor using [" << _bge_rho->description() << "] to estimate the background";
+	if (_bge_rho) descr << "ConstituentSubtractor using [" << _bge_rho->description() << "] to estimate the background";
+	else descr << "ConstituentSubtractor: no externally supplied rho, nor background estimator";
       }
     }  
     return descr.str();
@@ -360,7 +402,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
 
-  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::subtract_event(std::vector<fastjet::PseudoJet>  particles, double max_eta){
+  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::subtract_event(std::vector<fastjet::PseudoJet> const &particles, double max_eta){
     if (fabs(_max_eta/max_eta-1)>1e-5) _ghosts_constructed=false;
     if (!_ghosts_constructed) this->construct_ghosts_uniformly(max_eta);
     std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
@@ -371,6 +413,45 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     std::vector<fastjet::PseudoJet> subtracted_particles=this->do_subtraction(selected_particles,backgroundProxies);
     return subtracted_particles;
   }
+
+
+
+  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::subtract_event_using_charged_info(std::vector<fastjet::PseudoJet> const &particles, double charged_background_scale, std::vector<fastjet::PseudoJet> const &charged_background, double charged_signal_scale, std::vector<fastjet::PseudoJet> const &charged_signal, double max_eta, fastjet::FunctionOfPseudoJet<double> *rescaling){
+    if (fabs(_max_eta/max_eta-1)>1e-5) _ghosts_constructed=false;
+    if (!_ghosts_constructed) this->construct_ghosts_uniformly(max_eta);
+    std::vector<fastjet::PseudoJet>  scaled_charged_all;
+    std::vector<fastjet::PseudoJet>  scaled_charged_background;
+    for (unsigned int i=0;i<charged_background.size();++i){
+      if (fabs(charged_background[i].eta())>max_eta) continue;
+      scaled_charged_all.push_back(charged_background_scale*charged_background[i]);
+      scaled_charged_background.push_back(scaled_charged_all[scaled_charged_all.size()-1]);
+    }
+    for (unsigned int i=0;i<charged_signal.size();++i){
+      if (fabs(charged_signal[i].eta())>max_eta) continue;
+      scaled_charged_all.push_back(charged_signal_scale*charged_signal[i]);
+    }
+    std::vector<fastjet::PseudoJet> selected_particles;
+    for (unsigned int i=0;i<particles.size();++i){
+      if (fabs(particles[i].eta())<max_eta) selected_particles.push_back(particles[i]);
+    }
+
+    std::vector<fastjet::PseudoJet> subtracted_particles_using_scaled_charged_all=this->do_subtraction(selected_particles,scaled_charged_all);  // remaining neutral background particles
+    _bge_rho= new fastjet::GridMedianBackgroundEstimator(max_eta, 0.6);  // assuming massless particles
+    this->set_common_bge_for_rho_and_rhom(true);
+    _bge_rho->set_rescaling_class(rescaling);
+    _bge_rho->set_particles(subtracted_particles_using_scaled_charged_all);
+
+    std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
+    backgroundProxies.insert(backgroundProxies.end(), scaled_charged_background.begin(), scaled_charged_background.end());
+
+    std::vector<fastjet::PseudoJet> subtracted_particles=this->do_subtraction(selected_particles,backgroundProxies);
+    delete _bge_rho;
+    return subtracted_particles;
+  }
+
+
+
+
 
 
   void ConstituentSubtractor::construct_ghosts_uniformly(double max_eta){
@@ -395,5 +476,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   }
 
 } // namespace contrib
+
 
 FASTJET_END_NAMESPACE
