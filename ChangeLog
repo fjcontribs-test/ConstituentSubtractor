@@ -1,3 +1,26 @@
+2016-03-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	set version number to 1.1.2
+
+	* Makefile:
+	- added CXXFLAGS and LDFLAGS in case the "ROOTSYS" variable is defined from ROOT. In case it is not defined, the standard usage still works, just the RescalingClasses are not compiled. 
+
+	
+	* RescalingClasses.cc:
+	* RescalingClasses.hh:
+	- New files: contain classes for rho estimation rescaling. Two classes were added:
+		- BackgroundRescalingYTH1 - input is a TH1 object (stabdard histogram in ROOT) containg the actual rapidity dependence of backgound pt
+		- BackgroundRescalingYPhiHeavyIon - input are 8 parameters. The first four parameters parametrize the elliptic flow. The next four parameters parametrize the rapidity dependence using two Gaussian distributions
+
+	
+	* example_rescaling_using_TH1.cc:
+	* example_rescaling_using_TH1.ref:
+	- New files: example in which the ConstituentSubtractor is used for the whole event subtraction using rapidity rescaling for the rho estimation. The input for rapidity rescaling is a TH1 object
+
+	
+	
+
 2016-02-09  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

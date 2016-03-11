@@ -1,3 +1,5 @@
+2016/03/11: relaease of version 1.1.2:
+	   - added two FunctionOfPseudojet<object> classes for rho rescaling: one using root TH1 rapidity parametrization, and the other for heavy ions rapidity-azimuth parametrization
 2016/02/09: relaease of version 1.1.1:
 	   - faster algortihm for subtraction
 	   - added new function for Constituent Subtraction using tracking information
