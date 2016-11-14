@@ -1,3 +1,34 @@
+2016-11-14  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.1.3
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh:
+	- Fixed bug in "do_subtraction" function for the unsubtracted background proxies.
+	- Added new function "sequential_subtraction" - for testing purposes so far, example will be added later. The ConstituentSubtraction is performed twice: first with small maximal allowed deltaR distance, then the background proxies are again uniformly redistributed and the ConstituentSubtraction runs second time with higher allowed maximal deltaR
+	- Added new function "set_distance_type". With this function, the user can change the definition of distance between particles and background proxies. There are two possibilities using enums Distance: deltaR (longitudinal Lorentz invariant  distance in rapidity vs. phi) or angle (in Euclidean space). The default distance is deltaR, i.e. the same definition of distance as in previous versions.
+	
+	* Makefile:
+	- Removed dependence on Root. Using template in RescalingClasses now.
+
+	* RescalingClasses.cc
+	* RescalingClasses.hh:
+	- Removed dependence on Root for the rescaling using TH1 histogram. Using template now. Also the name of the class changed. Old name: BackgroundRescalingYTH1. New name: BackgroundRescalingYFromRoot
+	- Changed the name of the rescaling class for heavy ion events. Old name: BackgroundRescalingYPhiHeavyIon. New name: BackgroundRescalingYPhi. Also the description of the rescaling function is updated.
+	
+	* example_rescaling_using_TH1.cc
+	* example_rescaling_using_TH1.ref:
+	- Removed
+
+	* example_background_rescaling.cc
+	* example_background_rescaling.ref:
+	- Added new example for usage of Heavy Ion background rescaling function
+	- The file example_background_rescaling.cc contains also commented example for usage of rapidity rescaling according to root's TH1 distribution
+	
+	* example_whole_event.cc:
+	- Updated this example with usage of the "set_distance_type" function.
+	
 2016-03-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

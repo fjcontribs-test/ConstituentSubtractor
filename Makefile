@@ -18,13 +18,9 @@ NAME=ConstituentSubtractor
 SRCS=ConstituentSubtractor.cc
 EXAMPLES=example_whole_event example_whole_event_using_charged_info example
 INSTALLED_HEADERS=ConstituentSubtractor.hh
-ifdef ROOTSYS
 SRCS=ConstituentSubtractor.cc RescalingClasses.cc
-EXAMPLES=example_whole_event example_whole_event_using_charged_info example example_rescaling_using_TH1
+EXAMPLES=example_whole_event example_whole_event_using_charged_info example example_background_rescaling
 INSTALLED_HEADERS=ConstituentSubtractor.hh RescalingClasses.hh
-CXXFLAGS+= $(shell root-config --cflags)
-LDFLAGS+= -lm $(shell root-config --libs)
-endif
 #------------------------------------------------------------------------
 
 CXXFLAGS+= $(shell $(FASTJETCONFIG) --cxxflags)

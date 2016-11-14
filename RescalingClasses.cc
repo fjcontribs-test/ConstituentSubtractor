@@ -28,27 +28,10 @@ FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh
 namespace contrib{
 
 
-  // BackgroundRescalingYTH1
-
-  BackgroundRescalingYTH1::BackgroundRescalingYTH1(TH1* hist){
-    _hist=hist;
-  }
-
-  double BackgroundRescalingYTH1::result(const PseudoJet & particle) const {
-    if (!_hist){
-      std::cout << "histogram for rescaling not defined!!!" << std::endl;
-      return -1000;
-    }
-    double y = particle.rap();
-    int bin=_hist->FindBin(y);
-    return _hist->GetBinContent(bin);
-  }
 
 
-
-
-  // BackgroundRescalingYPhiHeavyIon
-  BackgroundRescalingYPhiHeavyIon::BackgroundRescalingYPhiHeavyIon(double v2, double v3, double v4, double psi, double a1, double sigma1, double a2, double sigma2){
+  // BackgroundRescalingYPhi
+  BackgroundRescalingYPhi::BackgroundRescalingYPhi(double v2, double v3, double v4, double psi, double a1, double sigma1, double a2, double sigma2){
     _v2=v2;
     _v3=v3;
     _v4=v4;
@@ -61,15 +44,15 @@ namespace contrib{
     _use_phi=true;
   }
 
-  void BackgroundRescalingYPhiHeavyIon::use_rap_term(bool use_rap){
+  void BackgroundRescalingYPhi::use_rap_term(bool use_rap){
     _use_rap=use_rap;
   }
 
-  void BackgroundRescalingYPhiHeavyIon::use_phi_term(bool use_phi){
+  void BackgroundRescalingYPhi::use_phi_term(bool use_phi){
     _use_phi=use_phi;
   }
 
-  double BackgroundRescalingYPhiHeavyIon::result(const PseudoJet & particle) const {
+  double BackgroundRescalingYPhi::result(const PseudoJet & particle) const {
     double phi_term=1;
     if (_use_phi){
       double phi=particle.phi();
