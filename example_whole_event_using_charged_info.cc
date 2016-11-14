@@ -35,8 +35,9 @@ using namespace fastjet;
 int main(){
   // set up before event loop:
   contrib::ConstituentSubtractor subtractor; // no need to provide background estimator in this case
-  subtractor.set_max_standardDeltaR(1); // free parameter for the maximal allowed distance sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) between particle i and ghost k
-  subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
+  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There  are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta  
+  subtractor.set_max_distance(1); // free parameter for the maximal allowed distance between particle i and ghost k
+  subtractor.set_alpha(2);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
   double CBS=1.0;  // choose the scale for scaling the background charged particles
   double CSS=1.0;  // choose the scale for scaling the signal charged particles
