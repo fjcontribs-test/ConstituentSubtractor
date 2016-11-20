@@ -405,6 +405,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   }
 
 
+  void ConstituentSubtractor::set_do_mass_subtraction(bool do_mass_subtraction){
+    _do_mass_subtraction=do_mass_subtraction;
+  }
+
+
 
   std::string ConstituentSubtractor::description() const{
     std::ostringstream descr;
@@ -506,8 +511,8 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     std::vector<fastjet::PseudoJet> subtracted_particles_using_scaled_charged_signal=this->do_subtraction(selected_particles,scaled_charged_signal); 
     std::vector<fastjet::PseudoJet> subtracted_particles_using_scaled_charged_all=this->do_subtraction(subtracted_particles_using_scaled_charged_signal,scaled_charged_background,remaining_charged_background);  // remaining neutral background particles
     std::vector<fastjet::PseudoJet> scaled_charged_background_used_for_subtraction=this->do_subtraction(scaled_charged_background,*remaining_charged_background); 
-    _bge_rho= new fastjet::GridMedianBackgroundEstimator(max_eta, 0.6);  // assuming massless particles
-    this->set_common_bge_for_rho_and_rhom(true);
+    _bge_rho= new fastjet::GridMedianBackgroundEstimator(max_eta, 0.6);
+    if (_do_mass_subtraction) this->set_common_bge_for_rho_and_rhom(true);
     _bge_rho->set_rescaling_class(rescaling);
     _bge_rho->set_particles(subtracted_particles_using_scaled_charged_all);
 
