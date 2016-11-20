@@ -153,7 +153,7 @@ namespace contrib{
     fastjet::BackgroundEstimatorBase *_bge_rho, *_bge_rhom;
     bool _common_bge, _rhom_from_bge_rhom;
     double _rho, _rhom;
-    bool _externally_supplied_rho_rhom, _use_rhom;
+    bool _externally_supplied_rho_rhom, _do_mass_subtraction;
     Distance _distance;
     double _alpha;
     double _polarAngleExp;

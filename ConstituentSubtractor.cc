@@ -44,8 +44,8 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _ghost_area=0.01;
     _max_eta=0;
     _ghosts_constructed=false;
-    _use_rhom=false;
-    if (_common_bge || bge_rhom) _use_rhom=true;
+    _do_mass_subtraction=false;
+    if (_common_bge || bge_rhom) _do_mass_subtraction=true;
   }
 
 
@@ -59,7 +59,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _polarAngleExp=0;
     _ghost_area=0.01;
     _ghosts_constructed=false;
-    _use_rhom=true;
+    _do_mass_subtraction=true;
     _max_eta=0;
   }
 
@@ -67,7 +67,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   void ConstituentSubtractor::set_background_estimator(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom){
     _bge_rho=bge_rho;
     _bge_rhom=bge_rhom;
-    if (_common_bge || bge_rhom) _use_rhom=true;
+    if (_common_bge || bge_rhom) _do_mass_subtraction=true;
   }
 
 
@@ -76,9 +76,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _rhom=rhom;
     assert(_rho  >= 0);
     assert(_rhom >= 0);
-    _externally_supplied_rho_rhom=false;
+    _externally_supplied_rho_rhom=true;
     _common_bge=false;
-    _use_rhom=true;
+    _do_mass_subtraction=true;
   }
 
 
@@ -282,7 +282,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	  particles_fraction_of_pt[particle_index]=-1;
 	}
       }
-      if (_use_rhom && backgroundProxies_fraction_of_mtMinusPt[proxy_index]>0 && particles_fraction_of_mtMinusPt[particle_index]>0){
+      if (_do_mass_subtraction && backgroundProxies_fraction_of_mtMinusPt[proxy_index]>0 && particles_fraction_of_mtMinusPt[particle_index]>0){
 	double ratio_mtMinusPt=(particles_mt[particle_index]-particles_pt[particle_index])*particles_fraction_of_mtMinusPt[particle_index]/(backgroundProxies_mt[proxy_index]-backgroundProxies_pt[proxy_index])/backgroundProxies_fraction_of_mtMinusPt[proxy_index];
 	if (ratio_mtMinusPt>1){
 	  particles_fraction_of_mtMinusPt[particle_index]*=1-1./ratio_mtMinusPt;
@@ -382,7 +382,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     }
 #endif
     _common_bge=value;
-    _use_rhom=value;
+    _do_mass_subtraction=value;
   }
 
 
@@ -401,7 +401,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     if (!(_bge_rhom->has_rho_m())) throw Error("ConstituentSubtractor::use_rhom_from_bge_rhom() requires rho_m support for the background estimator for rho_m.");
 #endif	
     _rhom_from_bge_rhom=true; 
-    _use_rhom=true;
+    _do_mass_subtraction=true;
   }
 
 
@@ -418,6 +418,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	else descr << "ConstituentSubtractor: no externally supplied rho, nor background estimator";
       }
     }  
+    descr << std::endl << "perform mass subtraction: " << _do_mass_subtraction << std::endl;
     return descr.str();
   }
 
