@@ -86,6 +86,18 @@ int main(){
   cout << subtractor.description() << endl;
 
   vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,maxEta);
+  cout << setprecision(4);
+  cout << endl << "Corrected particles in the whole event:" << endl;
+  for (unsigned int i=0; i<corrected_event.size(); i++){
+    const PseudoJet &particle = corrected_event[i];
+    cout << "pt = " << particle.pt()
+	 << ", phi = " << particle.phi()
+	 << ", rap = " << particle.rap()
+	 << ", mass = " << particle.m() << endl;
+  }
+  cout << endl;
+
+
   ClusterSequenceArea clust_seq_corr(corrected_event, jet_def, area_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
@@ -96,7 +108,7 @@ int main(){
   // subtract and print the result
   //----------------------------------------------------------
   cout << setprecision(4);
-  cout << "# original hard jets" << endl;
+  cout << "Original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){
     const PseudoJet &jet = hard_jets[i];
     cout << "pt = " << jet.pt()
@@ -106,7 +118,7 @@ int main(){
   }
   cout << endl;
 
-  cout << "# unsubtracted full jets" << endl;
+  cout << "Unsubtracted full jets" << endl;
   for (unsigned int i=0; i<full_jets.size(); i++){
     const PseudoJet &jet = full_jets[i];
     cout << "pt = " << jet.pt()
@@ -116,7 +128,7 @@ int main(){
   }
   cout << endl;
 
-  cout << "# subtracted full jets" << endl;
+  cout << "Subtracted full jets" << endl;
   for (unsigned int i=0; i<corrected_jets.size(); i++){
     const PseudoJet &jet = corrected_jets[i];
 
