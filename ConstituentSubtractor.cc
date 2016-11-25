@@ -305,7 +305,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       double subtracted_pt=particles_pt[i]*particles_fraction_of_pt[i];
       double subtracted_mtMinusPt=0;
       if (particles_fraction_of_mtMinusPt[i]>0) subtracted_mtMinusPt=(particles_mt[i]-particles_pt[i])*particles_fraction_of_mtMinusPt[i];
-      PseudoJet subtracted_const(subtracted_pt*cos(azimuth),subtracted_pt*sin(azimuth),(subtracted_pt+subtracted_mtMinusPt)*sinh(rapidity),(subtracted_pt+subtracted_mtMinusPt)*cosh(rapidity));
+      //      PseudoJet subtracted_const(subtracted_pt*cos(azimuth),subtracted_pt*sin(azimuth),(subtracted_pt+subtracted_mtMinusPt)*sinh(rapidity),(subtracted_pt+subtracted_mtMinusPt)*cosh(rapidity));
+      PseudoJet subtracted_const(0,0,0,1);
+      double mass_squared=pow(subtracted_pt+subtracted_mtMinusPt,2)-pow(subtracted_pt,2);
+      if (mass_squared<0) mass_squared=0;
+      subtracted_const.reset_momentum_PtYPhiM(subtracted_pt,rapidity,azimuth,sqrt(mass_squared));
       subtracted_const.set_user_index(particles_sorted[i].user_index());
       subtracted_particles.push_back(subtracted_const);
     }
@@ -317,7 +321,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	if (backgroundProxies_fraction_of_pt[i]>0) subtracted_pt=backgroundProxies_pt[i]*backgroundProxies_fraction_of_pt[i];
 	double subtracted_mtMinusPt=0;
 	if (backgroundProxies_fraction_of_mtMinusPt[i]>0) subtracted_mtMinusPt=(backgroundProxies_mt[i]-backgroundProxies_pt[i])*backgroundProxies_fraction_of_mtMinusPt[i];
-	PseudoJet subtracted_const(subtracted_pt*cos(azimuth),subtracted_pt*sin(azimuth),(subtracted_pt+subtracted_mtMinusPt)*sinh(rapidity),(subtracted_pt+subtracted_mtMinusPt)*cosh(rapidity));
+	//	PseudoJet subtracted_const(subtracted_pt*cos(azimuth),subtracted_pt*sin(azimuth),(subtracted_pt+subtracted_mtMinusPt)*sinh(rapidity),(subtracted_pt+subtracted_mtMinusPt)*cosh(rapidity));
+	PseudoJet subtracted_const(0,0,0,1);
+	double mass_squared=pow(subtracted_pt+subtracted_mtMinusPt,2)-pow(subtracted_pt,2);
+	if (mass_squared<0) mass_squared=0;
+	subtracted_const.reset_momentum_PtYPhiM(subtracted_pt,rapidity,azimuth,sqrt(mass_squared));
 	remaining_backgroundProxies->push_back(subtracted_const);
       }
     }
