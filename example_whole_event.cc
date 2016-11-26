@@ -89,12 +89,26 @@ int main(){
   ClusterSequenceArea clust_seq_corr(corrected_event, jet_def, area_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
+
+  ios::fmtflags f( cout.flags() );
+  cout << setprecision(4) << fixed;
+  cout << endl << "Corrected particles in the whole event:" << endl;
+  for (unsigned int i=0; i<corrected_event.size(); i++){
+    const PseudoJet &particle = corrected_event[i];
+    cout << "pt = " << particle.pt()
+         << ", phi = " << particle.phi()
+         << ", rap = " << particle.rap()
+         << ", mass = " << particle.m() << endl;
+  }
+  cout << endl;
+
   // shape variables:
   //----------------------------------------------------------
   JetWidth width;
 
   // subtract and print the result
   //----------------------------------------------------------
+  cout.flags( f );
   cout << setprecision(4);
   cout << "# original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){

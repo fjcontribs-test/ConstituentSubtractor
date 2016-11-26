@@ -86,7 +86,8 @@ int main(){
   cout << subtractor.description() << endl;
 
   vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,maxEta);
-  cout << setprecision(4);
+  ios::fmtflags f( cout.flags() );
+  cout << setprecision(4) << fixed;
   cout << endl << "Corrected particles in the whole event:" << endl;
   for (unsigned int i=0; i<corrected_event.size(); i++){
     const PseudoJet &particle = corrected_event[i];
@@ -107,6 +108,7 @@ int main(){
 
   // subtract and print the result
   //----------------------------------------------------------
+  cout.flags( f );
   cout << setprecision(4);
   cout << "Original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){
