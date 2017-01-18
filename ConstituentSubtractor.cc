@@ -168,8 +168,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
     fastjet::PseudoJet proxy(0,0,0,1);
     for (unsigned int j=0;j<nGhosts; j++){
-      double mass=sqrt(pow(mtMinusPt[j]+pt[j],2)-pow(pt[j],2));
-      if (mtMinusPt[j]<1e-100) mass=1e-100;
+      double mass_squared=pow(mtMinusPt[j]+pt[j],2)-pow(pt[j],2);
+      double mass=0;
+      if (mass_squared>0) mass=sqrt(mass_squared);
       proxy.reset_momentum_PtYPhiM(pt[j],ghosts[j].rap(),ghosts[j].phi(),mass);
       proxies.push_back(proxy);
     }
@@ -271,7 +272,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       int particle_index=particle_indices_unsorted[CS_distances[iindices].second];
       int proxy_index=proxy_indices_unsorted[CS_distances[iindices].second];
 
-      if (backgroundProxies_fraction_of_pt[proxy_index]>0 && particles_fraction_of_pt[particle_index]>0){
+      if (backgroundProxies_fraction_of_pt[proxy_index]>0 && particles_fraction_of_pt[particle_index]>0 && particles_pt[particle_index]>0 && backgroundProxies_pt[proxy_index]>0){
 	double ratio_pt=particles_pt[particle_index]*particles_fraction_of_pt[particle_index]/backgroundProxies_pt[proxy_index]/backgroundProxies_fraction_of_pt[proxy_index];
 	if (ratio_pt>1){
 	  particles_fraction_of_pt[particle_index]*=1-1./ratio_pt;
@@ -282,7 +283,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	  particles_fraction_of_pt[particle_index]=-1;
 	}
       }
-      if (_do_mass_subtraction && backgroundProxies_fraction_of_mtMinusPt[proxy_index]>0 && particles_fraction_of_mtMinusPt[particle_index]>0){
+      if (_do_mass_subtraction && backgroundProxies_fraction_of_mtMinusPt[proxy_index]>0 && particles_fraction_of_mtMinusPt[particle_index]>0 && particles_mt[particle_index]>particles_pt[particle_index] && backgroundProxies_mt[proxy_index]>backgroundProxies_pt[proxy_index]){
 	double ratio_mtMinusPt=(particles_mt[particle_index]-particles_pt[particle_index])*particles_fraction_of_mtMinusPt[particle_index]/(backgroundProxies_mt[proxy_index]-backgroundProxies_pt[proxy_index])/backgroundProxies_fraction_of_mtMinusPt[proxy_index];
 	if (ratio_mtMinusPt>1){
 	  particles_fraction_of_mtMinusPt[particle_index]*=1-1./ratio_mtMinusPt;
