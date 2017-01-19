@@ -94,7 +94,7 @@ int main(){
     cout << "pt = " << particle.pt()
 	 << ", phi = " << particle.phi()
 	 << ", rap = " << particle.rap()
-	 << ", mass = " << particle.m() << endl;
+	 << ", |mass| = " << fabs(particle.m()) << endl;
   }
   cout << endl;
 
