@@ -1,3 +1,25 @@
+2017-01-20  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.1.4
+
+	* ConstituentSubtractor.cc
+	- fixed rounding issues for zero masses, when doing the correction of term mtMinusPt
+	- more precise evaluation of corrected 4-momenta, which affected the mass of corrected particles with low masses
+	-  added new function set_do_mass_subtraction 
+	
+	* ConstituentSubtractor.hh
+	- fixed initialization of member variable "_do_mass_subtraction"
+	- added new function set_do_mass_subtraction 
+	
+	* example_whole_event.ref, example_whole_event.cc:
+	- updated reference file. Added also all corrected particles.
+
+	* example_whole_event_using_charged_info.ref, example_whole_event_using_charged_info.cc:
+	- updated reference file. Added also all corrected particles.
+
+
+	
 2016-11-14  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:
