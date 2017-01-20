@@ -26,8 +26,8 @@
 
 #include "functions.hh"
 #include "RescalingClasses.hh"
-#include "TH1D.h"
-#include "TF1.h"
+//#include "TH1D.h"
+//#include "TF1.h"
 
 
 using namespace std;
@@ -35,29 +35,43 @@ using namespace fastjet;
 
 //----------------------------------------------------------------------
 int main(){
+  ///**** rescaling in heavy ion events: ****
+  // Set the seven parameters for rescaling using function
+  //  BackgroundRescalingYPhi(double v2, double v3, double v4, double psi, double a1, double sigma1, double a2, double sigma2)
+  /// which is parametrized as
+  ///  f(y,phi) = phi_term(phi) * rap_term(y)                                                                                                           
+  /// where                                                                                                                                             
+  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))                                     
+  ///  with four parameters v2, v3, v4, and psi.                                                                                                        
+  /// rap_term(y) = a1*exp(-pow(y,2)/(2*sigma1^2)) + a2*exp(-pow(y,2)/(2*sigma2^2))         
+  ///  with four parameters sigma1, sigma2, 1a, and a2.                                     
+  ///
+  /// You need to set the parameters event-by-event. Example:
+  contrib::BackgroundRescalingYPhi rescaling(0.1,0.1,0.001,0,1,5,0,10);
+  rescaling.use_rap_term(false);    // set to true, if you have derived also the rapidity terms for the rescaling
 
+
+
+  ///**** rescaling using rapidity dependence stored in root TH1 object: ****
   // find the rapidity distribution of pileup particles from minimum bias events in a separate run. Fill a root TH1 histogram with this distribution.
   // Here as an example where the TH1 histogram is filled with a random distribution. Do not use this!!! Fill it with all particles (topoclusters) weighted by their pt using minimum bias events.
-  TH1D* hist=new TH1D("hist","",100,-5,5);
+  /* TH1D* hist=new TH1D("hist","",100,-5,5);
   TF1 polynom("polynom","1+0.03*x*x-0.003*x*x*x*x",-5,5);
   for (int i=1;i<hist->GetNbinsX()+1;i++){
     hist->SetBinContent(i,polynom(hist->GetBinCenter(i)));
   }
 
-  contrib::BackgroundRescalingYTH1 *rescaling=new contrib::BackgroundRescalingYTH1(hist);
-
-
-  // test for heavy ion rescaler:
-  //contrib::BackgroundRescalingYPhiHeavyIon *rescaling=new contrib::BackgroundRescalingYPhiHeavyIon(0.1,0.1,0.001,0,1,5,0,10);
-  //rescaling->use_rap_term(false);
+  contrib::BackgroundRescalingYFromRoot<TH1D> rescaling(hist);
+*/
 
 
 
 
   // set up before event loop:
   contrib::ConstituentSubtractor subtractor;
-  subtractor.set_max_standardDeltaR(1); // free parameter for the maximal allowed distance sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) between particle i and ghost k
-  subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
+  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta 
+  subtractor.set_max_distance(1); // free parameter for the maximal allowed distance between particle i and ghost k
+  subtractor.set_alpha(2);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
 
 
@@ -100,7 +114,7 @@ int main(){
   bge_rho.set_jet_density_class(scalarPtDensity); // this changes the computation of pt of patches from vector sum to scalar sum. The scalar sum seems more reasonable.
  
   // setting the TH1 rescaling:
-  bge_rho.set_rescaling_class(rescaling);
+  bge_rho.set_rescaling_class(&rescaling);
 
   bge_rho.set_particles(full_event);
   subtractor.set_background_estimator(&bge_rho);

@@ -35,9 +35,11 @@ using namespace fastjet;
 int main(){
   // set up before event loop:
   contrib::ConstituentSubtractor subtractor; // no need to provide background estimator in this case
-  subtractor.set_max_standardDeltaR(1); // free parameter for the maximal allowed distance sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) between particle i and ghost k
-  subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
+  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There  are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta  
+  subtractor.set_max_distance(1); // free parameter for the maximal allowed distance between particle i and ghost k
+  subtractor.set_alpha(2);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+  subtractor.set_do_mass_subtraction(true);   // specify if also the mass term sqrt(pT^2+m^2)-pT should be corrected or not 
   double CBS=1.0;  // choose the scale for scaling the background charged particles
   double CSS=1.0;  // choose the scale for scaling the signal charged particles
 
@@ -84,6 +86,19 @@ int main(){
   cout << subtractor.description() << endl;
 
   vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,maxEta);
+  ios::fmtflags f( cout.flags() );
+  cout << setprecision(4) << fixed;
+  cout << endl << "Corrected particles in the whole event:" << endl;
+  for (unsigned int i=0; i<corrected_event.size(); i++){
+    const PseudoJet &particle = corrected_event[i];
+    cout << "pt = " << particle.pt()
+	 << ", phi = " << particle.phi()
+	 << ", rap = " << particle.rap()
+	 << ", |mass| = " << fabs(particle.m()) << endl;
+  }
+  cout << endl;
+
+
   ClusterSequenceArea clust_seq_corr(corrected_event, jet_def, area_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
@@ -93,8 +108,9 @@ int main(){
 
   // subtract and print the result
   //----------------------------------------------------------
+  cout.flags( f );
   cout << setprecision(4);
-  cout << "# original hard jets" << endl;
+  cout << "Original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){
     const PseudoJet &jet = hard_jets[i];
     cout << "pt = " << jet.pt()
@@ -104,7 +120,7 @@ int main(){
   }
   cout << endl;
 
-  cout << "# unsubtracted full jets" << endl;
+  cout << "Unsubtracted full jets" << endl;
   for (unsigned int i=0; i<full_jets.size(); i++){
     const PseudoJet &jet = full_jets[i];
     cout << "pt = " << jet.pt()
@@ -114,7 +130,7 @@ int main(){
   }
   cout << endl;
 
-  cout << "# subtracted full jets" << endl;
+  cout << "Subtracted full jets" << endl;
   for (unsigned int i=0; i<corrected_jets.size(); i++){
     const PseudoJet &jet = corrected_jets[i];
 
