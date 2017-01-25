@@ -1,5 +1,8 @@
 2017-01-25  Gavin Salam  <gavin.salam@cern.ch>
 
+	* VERSION:
+	updated VERSION to 1.1.5
+
 	* Makefile:
 	- resolved issue with make fragile-shared, caused by repeated
 	SRCS lines in the Makefile. Also removed other duplicates.
