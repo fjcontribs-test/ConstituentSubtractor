@@ -148,8 +148,20 @@ namespace contrib{
     static bool _function_used_for_sorting(std::pair<double,int> i,std::pair<double, int> j);
 
 
-  protected:
+    /// Function to construct massless ghosts in the whole eta-phi space up to max_eta
     void construct_ghosts_uniformly(double max_eta);
+
+
+    /// Function to return vector of ghosts
+    std::vector<fastjet::PseudoJet>  get_ghosts();
+
+
+    /// Function to return vector of areas associated to ghosts
+    std::vector<double>  get_ghosts_area();
+
+
+
+  protected:
     std::vector<fastjet::PseudoJet> get_background_proxies_from_ghosts(std::vector<fastjet::PseudoJet> const &ghosts,std::vector<double> const &ghosts_area) const;
     
     fastjet::BackgroundEstimatorBase *_bge_rho, *_bge_rhom;
