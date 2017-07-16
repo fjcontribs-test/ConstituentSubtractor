@@ -561,6 +561,16 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _ghosts_constructed=true;
   }
 
+
+  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::get_ghosts(){
+    return _ghosts;
+  }
+
+
+  std::vector<double>  ConstituentSubtractor::get_ghosts_area(){
+    return _ghosts_area;
+  }
+
 } // namespace contrib
 
 

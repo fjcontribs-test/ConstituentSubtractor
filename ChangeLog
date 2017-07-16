@@ -1,3 +1,30 @@
+2017-07-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.1.6
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Implemented suggestion from Marta Verweij:
+		- Added new functions: "get_ghosts" and "get_ghosts_area". They return the vector of ghosts and the corresponding ghost areas used for whole event subtraction.
+		- Changed the function "construct_ghosts_uniformly" to be public
+        	- Now the user does not need to provide the BackgroundEstimator to CS, but he/she can do background estimation independently and then assign the estimated background to ghosts. The procedure is the following:
+			- construct the ghosts with function "construct_ghosts_uniformly"
+			- get them with functions "get_ghosts" and "get_ghosts_area"
+			- do background estimation independently and assign the corresponding background estimates to ghosts
+			- use the function "do_subtraction" to subtract the modified ghosts from real particles.
+	
+	
+	* RescalingClasses.cc
+	* RescalingClasses.hh:
+	- Added new rescaling class template BackgroundRescalingYFromRootPhi - useful mainly for heavy ion events. The rapidity dependance is taken from a Root TH1 object provided by the user. The next parameters are used to parametrize the eliptic flow.
+
+	
+	* example_background_rescaling.cc
+	- Added example for usage of the new rescaling class BackgroundRescalingYFromRootPhi (commented at the beginning of the macro).
+	
+
+	
 2017-01-25  Gavin Salam  <gavin.salam@cern.ch>
 
 	* VERSION:

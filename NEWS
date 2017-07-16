@@ -1,3 +1,8 @@
+2017/07/11: release of version 1.1.6:
+	    - added new functions "get_ghosts" and "get_ghosts_area".
+	    - now the user can modify the ghosts outside the CS after constructing them with function "construct_ghosts_uniformly" and getting them with "get_ghosts" and "get_ghosts_area"
+	    - added new rescaling class useful for heavy ion events. Now the rapidity dependence can be taken from a Root TH1 object.
+
 2017/01/20: release of version 1.1.4:
            - fixed few bugs concerning the correction of masses
 
