@@ -27,7 +27,7 @@
 
 #include <fastjet/FunctionOfPseudoJet.hh>
 #include <iostream>
-//#include "TH1.h" 
+#include <vector>
 
 FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh                                                                                     
 
@@ -37,19 +37,54 @@ namespace contrib{
   template<class T>
   class BackgroundRescalingYFromRoot : public FunctionOfPseudoJet<double> {
   public:
-    /// construct a background rescaling function using ROOT TH1 histogram bin contents
+    ///
+    /// construct a background rescaling function using ROOT TH1 histogram bin contents (rapidity binning)
     BackgroundRescalingYFromRoot(): _hist(0) {}
     BackgroundRescalingYFromRoot(T* hist=0) {_hist = hist;}
 
     // return the rescaling factor associated with this jet  
     virtual double result(const PseudoJet & particle) const {
       if (!_hist){
-	std::cout << "histogram for rescaling not defined!!!" << std::endl;
-	throw;
+	throw Error("BackgroundRescalingYFromRoot (from ConstituentSubtractor)  The histogram for rescaling not defined! ");
       }
-      double y = particle.rap();
-      int bin=_hist->FindBin(y);
+      double rap = particle.rap();
+      if (rap<_hist->GetXaxis()->GetBinLowEdge(1)) return _hist->GetBinContent(1);
+      if (rap>=_hist->GetXaxis()->GetBinUpEdge(_hist->GetNbinsX())) return _hist->GetBinContent(_hist->GetNbinsX());
+      int bin=_hist->FindBin(rap);
       return _hist->GetBinContent(bin);
+    }
+
+  private:
+    T* _hist;
+  };
+
+
+
+  template<class T>
+  class BackgroundRescalingYPhiFromRoot : public FunctionOfPseudoJet<double> {
+  public:
+    ///
+    /// construct a background rescaling function using ROOT TH2 histogram bin contents (rapidity vs azimuth binning)
+    BackgroundRescalingYPhiFromRoot(): _hist(0) {}
+    BackgroundRescalingYPhiFromRoot(T* hist=0) {_hist = hist;}
+
+    // return the rescaling factor associated with this jet  
+    virtual double result(const PseudoJet & particle) const {
+      if (!_hist){
+	throw Error("BackgroundRescalingYPhiFromRoot (from ConstituentSubtractor)  The histogram for rescaling not defined! ");
+      }
+      double rap = particle.rap();
+      double phi = particle.phi();
+      int xbin=1;
+      if (rap<_hist->GetXaxis()->GetBinLowEdge(1)) xbin=1;
+      else if (rap>=_hist->GetXaxis()->GetBinUpEdge(_hist->GetNbinsX())) xbin=_hist->GetNbinsX();
+      else xbin=_hist->GetXaxis()->FindBin(rap);
+      int ybin=1;
+      if (phi<_hist->GetYaxis()->GetBinLowEdge(1) || phi>_hist->GetYaxis()->GetBinUpEdge(_hist->GetNbinsY())){
+	throw Error("BackgroundRescalingYPhiFromRoot (from ConstituentSubtractor)  The phi range of the histogram does not correspond to the phi range of the particles! Change the phi range of the histogram.");
+      }
+      else ybin=_hist->GetYaxis()->FindBin(phi);
+      return _hist->GetBinContent(xbin,ybin);
     }
 
   private:
@@ -88,20 +123,22 @@ namespace contrib{
       else _use_rap=true;
     }
 
+    ///
     /// Turn on or off the rapidity rescaling. Throwing in case true is set and no histogram is provided.
     void use_rap_term(bool use_rap){
       _use_rap=use_rap;
       if (!_hist && _use_rap){
-	std::cout << "ConstituentSubtractor::BackgroundRescalingYFromRootPhi ERROR: Requested rapidity rescaling, but the histogram for rescaling is not defined!!! Throwing." << std::endl;
-	throw;
+	throw Error("BackgroundRescalingYFromRootPhi (from ConstituentSubtractor)  Requested rapidity rescaling, but the histogram for rescaling is not defined!");
       }
     }
 
+    ///
     /// Turn on or off the azimuth rescaling.
     void use_phi_term(bool use_phi){
       _use_phi=use_phi;
     }
     
+    ///
     /// Return the rescaling factor associated with this particle
     virtual double result(const PseudoJet & particle) const{
       double phi_term=1;
@@ -132,17 +169,18 @@ namespace contrib{
 
   class BackgroundRescalingYPhi : public FunctionOfPseudoJet<double> {
   public:
+    ///
     ///  Construct background rescaling function in rapidity and azimuth using this parameterization:
-    
+    ///    
     ///  f(y,phi) = phi_term(phi) * rap_term(y)
     ///  where
-    
+    ///
     ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))
     ///  with four parameters v2, v3, v4, and psi.
-    
+    ///
     ///  rap_term(y) = a1*exp(-pow(y,2)/(2*sigma1^2)) + a2*exp(-pow(y,2)/(2*sigma2^2))
     ///  with four parameters sigma1, sigma2, a1, and a2. 
-    
+    ///
     ///  This function is used to rescale the background which is subtracted such that one can correctly account
     ///  for the modulation of the UE due to rapidity dependence of the particle production
     ///  and/or due to the modulation in the azimuthal angle which is characteristic for heavy ion collisions.
@@ -158,6 +196,66 @@ namespace contrib{
     virtual double result(const PseudoJet & particle) const;
   private:
     double _v2, _v3, _v4, _psi, _a1, _sigma1, _a2, _sigma2;
+    bool _use_rap, _use_phi;
+  };
+
+  
+
+  class BackgroundRescalingYPhiUsingVectorForY : public FunctionOfPseudoJet<double> {
+  public:
+    ///
+    ///  Construct background rescaling function in rapidity and azimuth using this parameterization:
+    ///    
+    ///  f(y,phi) = phi_term(phi) * rap_term(y)
+    ///  where
+    ///
+    ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))
+    ///  with four parameters v2, v3, v4, and psi.
+    ///
+    ///  rap_term(y) = provided in a vector. 
+    ///
+    /// The size of the input vector "values" for rapidity dependence is N bins and the corresponding binning should be specified in a separate input vector "rap_binning" of size (N+1). The bin boundaries must be in increasing order.
+    ///
+    ///  This function is used to rescale the background which is subtracted such that one can correctly account
+    ///  for the modulation of the UE due to rapidity dependence of the particle production
+    ///  and/or due to the modulation in the azimuthal angle which is characteristic for heavy ion collisions.
+    ///  The overall normalization of function f is arbitrary since it divides out in the calculation of position dependent rho (background is first demodulated to obtain unbiased position independent rho, and then it is modulated to obtain position dependent rho, see fastjet classes GridMedianBackgroundEstimator and JetMedianBackgroundEstimator for detailed calculation).
+    
+    BackgroundRescalingYPhiUsingVectorForY(): _v2(0), _v3(0), _v4(0), _psi(0), _values(0), _rap_binning(0), _use_rap(false), _use_phi(false) {}
+    BackgroundRescalingYPhiUsingVectorForY(double v2, double v3, double v4, double psi, std::vector<double> values, std::vector<double> rap_binning);
+    
+    void use_rap_term(bool use_rap);
+    void use_phi_term(bool use_phi);
+    
+    /// return the rescaling factor associated with this jet  
+    virtual double result(const PseudoJet & particle) const;
+  private:
+    double _v2, _v3, _v4, _psi;
+    std::vector<double> _values;
+    std::vector<double> _rap_binning;
+    bool _use_rap, _use_phi;
+  };
+
+  
+
+  class BackgroundRescalingYPhiUsingVectors : public FunctionOfPseudoJet<double> {
+  public:
+    ///
+    ///  Construct background rescaling function in rapidity and azimuth using dependence recorded in input object vector<vector<double> > values. Its size is N bins for rapidity and M bins for azimuth. The binning of the rapidity should be specified in a separate vector "rap_binning" of size (N+1), and similarly the binning of the azimuth  should be specified in a separate vector "phi_binning" of size (M+1). The bin boundaries must be in increasing order.  
+    ///
+
+    BackgroundRescalingYPhiUsingVectors(): _values(0), _rap_binning(0), _phi_binning(0) {}
+    BackgroundRescalingYPhiUsingVectors(std::vector<std::vector<double> > values, std::vector<double> rap_binning, std::vector<double> phi_binning);
+    
+    void use_rap_term(bool use_rap);
+    void use_phi_term(bool use_phi);
+    
+    /// return the rescaling factor associate
+    virtual double result(const PseudoJet & particle) const;
+  private:
+    std::vector<std::vector<double> > _values;
+    std::vector<double> _rap_binning;
+    std::vector<double> _phi_binning;
     bool _use_rap, _use_phi;
   };
 

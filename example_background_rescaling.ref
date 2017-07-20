@@ -27,7 +27,7 @@ pt = 167.3, rap = 0.6891, mass = 58.31, width = 0.1268
 pt = 230.5, rap = -1.065, mass = 46.2, width = 0.05647
 
 # subtracted full jets
-pt = 86.07, rap = 2.077, mass = 22.15, width = 0.1963
-pt = 142.3, rap = 0.6759, mass = 20.07, width = 0.06654
-pt = 206.4, rap = -1.073, mass = 7.878, width = 0.02299
+pt = 87.8, rap = 2.078, mass = 23.17, width = 0.195
+pt = 141.5, rap = 0.6761, mass = 28.05, width = 0.06545
+pt = 203.3, rap = -1.074, mass = 9.934, width = 0.02015
 

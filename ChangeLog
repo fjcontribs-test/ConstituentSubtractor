@@ -1,3 +1,32 @@
+2017-07-20  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.0
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Important change for the output corrected particles in case of correction of massive particles. The corrected zero pt particles with non-zero corrected delta_m (massive particles in rest) are now included in the output. Previously, all the zero pt corrected particles were discarded. Now, only the zero pt and zero delta_m corrected particles are discarded. The corrected particles with zero pt and non-zero delta_m are kept (their pt is set to very small value (1e-200 GeV)). This should have better performance for jet energy and jet mass. If the user wants, he/she can still discard those zero pt particles in his/her own code, e.g. by requiring particles with pt > 1e-100 GeV.
+	- Implemented changes to significantly increase the speed of the CS algorithm for the whole event subtraction. The performance is exactly the same. Only the speed is much higher. For small values of _max_distance parameter, the speed is now ~10-times higher. For larger values of the _max_distance parameter, the speed is ~2-times higher.
+	
+	* RescalingClasses.cc
+	* RescalingClasses.hh:
+	- Added new rescaling classes:
+		- BackgroundRescalingYPhiFromRoot - rescaling of background using Root TH2 histogram binned in rapidity vs azimuth
+		- BackgroundRescalingYPhiUsingVectorForY - rescaling of background for heavy ions - using eliptic flow parameters and rapidity dependence recorded in a vector<double>
+		- BackgroundRescalingYPhiUsingVectors - rescaling of background using objcet vector<vector<double> > containing the rapidity vs azimuth dependence
+	
+	* example_background_rescaling.cc
+	- Added more examples for usage of rescaling classes
+
+	* example_background_rescaling.ref
+	* example.ref
+	* example_whole_event.ref
+	* example_whole_event_using_charged_info.ref
+	- Updated example outputs due to the inclusion of massive zero pt corrected particles in the output.
+	        
+
+	
+
 2017-07-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

@@ -27,6 +27,7 @@
 #include "functions.hh"
 #include "RescalingClasses.hh"
 //#include "TH1D.h"
+//#include "TH2D.h"
 //#include "TF1.h"
 
 
@@ -36,7 +37,7 @@ using namespace fastjet;
 //----------------------------------------------------------------------
 int main(){
   ///**** rescaling in heavy ion events using rapidity dependence from TH1 histogram: ****
-  /// Set the seven parameters for rescaling using function
+  /// Set the five parameters for rescaling using function
   /// BackgroundRescalingYFromRootPhi(double v2, double v3, double v4, double psi, T* hist);
   /// which is parametrized as
   ///  f(y,phi) = phi_term(phi) * rap_term(y)                                                                                                           
@@ -56,6 +57,33 @@ int main(){
   */
 
 
+  ///**** rescaling in heavy ion events using rapidity dependence stored in vector<double>: ****
+  /// Set the six parameters for rescaling using function
+  /// BackgroundRescalingYPhiUsingVectorForY(double v2, double v3, double v4, double psi, std::vector<double> values, std::vector<double> rap_binning);
+  /// which is parametrized as
+  ///  f(y,phi) = phi_term(phi) * rap_term(y)                                                                                                           
+  /// where                                                                                                                                             
+  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))                                     
+  ///  with four parameters v2, v3, v4, and psi.                                                                                                        
+  /// rap_term(y) = bin content of the vector at position y       
+  ///
+  /// The user must set the parameters event-by-event. Example:
+  vector<double> values;
+  vector<double> binning;
+  values.push_back(5);
+  values.push_back(6);
+  values.push_back(5.5);
+  values.push_back(5);
+  binning.push_back(-4);
+  binning.push_back(-2);
+  binning.push_back(0);
+  binning.push_back(2);
+  binning.push_back(4);
+  contrib::BackgroundRescalingYPhiUsingVectorForY rescaling(0.1,0.1,0.001,0,values,binning);
+  rescaling.use_rap_term(true);    // this is useful to check if the vectors with rapidity dependence have good sizes, if one wants to use also the rapidity rescaling.
+  
+
+
   ///**** rescaling in heavy ion events using parametrized rapidity dependence: ****
   // Set the seven parameters for rescaling using function
   //  BackgroundRescalingYPhi(double v2, double v3, double v4, double psi, double a1, double sigma1, double a2, double sigma2)
@@ -68,8 +96,8 @@ int main(){
   ///  with four parameters sigma1, sigma2, 1a, and a2.                                     
   ///
   /// You need to set the parameters event-by-event. Example:
-  contrib::BackgroundRescalingYPhi rescaling(0.1,0.1,0.001,0,1,5,0,10);
-  rescaling.use_rap_term(false);    // set to true, if you have derived also the rapidity terms for the rescaling
+  //contrib::BackgroundRescalingYPhi rescaling(0.1,0.1,0.001,0,1,5,0,10);
+  //rescaling.use_rap_term(false);    // set to true, if you have derived also the rapidity terms for the rescaling
 
 
 
@@ -84,6 +112,21 @@ int main(){
 
   contrib::BackgroundRescalingYFromRoot<TH1D> rescaling(hist);
 */
+
+
+  ///**** rescaling using rapidity and azimuth dependence stored in root TH2 object: ****
+  // find the rapidity and azimuth distribution of pileup particles from minimum bias events in a separate run. Fill a root TH2 histogram with this distribution.
+  // Here as an example where the TH2 histogram is filled with a random distribution. Do not use this!!! Fill it with all particles (topoclusters) weighted by their pt using minimum bias events.
+  /*  TH2D* hist=new TH2D("hist","",100,-5,5,100,0,6.28319);
+  TF1 polynom("polynom","1+0.03*x*x-0.003*x*x*x*x",-5,5);
+  for (int i=1;i<hist->GetNbinsX()+1;i++){
+    for (int j=1;j<hist->GetNbinsY()+1;j++){
+      hist->SetBinContent(i,j,polynom(hist->GetXaxis()->GetBinCenter(i)));
+    }
+  }
+
+  contrib::BackgroundRescalingYFromRoot<TH2D> rescaling(hist);
+  */
 
 
 
