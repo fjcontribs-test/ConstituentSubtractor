@@ -16,12 +16,14 @@ check_script = ../utils/check.sh
 # things that are specific to this contrib
 NAME=ConstituentSubtractor
 SRCS=ConstituentSubtractor.cc RescalingClasses.cc
-EXAMPLES=example_whole_event example_whole_event_using_charged_info example example_background_rescaling
+EXAMPLES=example_whole_event example example_background_rescaling example_whole_event_using_charged_info
 INSTALLED_HEADERS=ConstituentSubtractor.hh RescalingClasses.hh
 #------------------------------------------------------------------------
 
 CXXFLAGS+= $(shell $(FASTJETCONFIG) --cxxflags)
 LDFLAGS += -lm $(shell $(FASTJETCONFIG) --libs)
+#CXXFLAGS+= $(shell root-config --cflags)
+#LDFLAGS+= -lm $(shell root-config --libs)
 
 OBJS  = $(SRCS:.cc=.o)
 EXAMPLES_SRCS  = $(EXAMPLES:=.cc)

@@ -1,3 +1,17 @@
+2017/08/07: release of version 1.2.1:
+	    - Fixed bug for distance enum ConstituentSubtractor::angle
+	    - Added check for the jet-by-jet correction to not use the speed optimization
+
+2017/07/20: release of version 1.2.0:
+	    - Important change for the output corrected particles in case of correction of massive particles. The corrected zero pt particles with non-zero corrected delta_m (massive particles in rest) are now included in the output by default. This is the recommended usage. The user can change this behaviour by using function "set_remove_all_zero_pt_particles". By using argument true, all the zero pt corrected particles are removed.
+	    - Significant change in the speed of the whole event CS procedure. For small values of the _max_distance parameter (~0.25), the speed is now ~10-times greater.
+	    - Added new rescaling classes: rapidity vs azimuth dependence in TH2 Root histogram or in vector<vector<double> >, and rapidity vs azimuth dependence for heavy ions where the rapidity dependence is taken from a vector<double>.
+
+2017/07/11: release of version 1.1.6:
+	    - added new functions "get_ghosts" and "get_ghosts_area".
+	    - now the user can modify the ghosts outside the CS after constructing them with function "construct_ghosts_uniformly" and getting them with "get_ghosts" and "get_ghosts_area"
+	    - added new rescaling class useful for heavy ion events. Now the rapidity dependence can be taken from a Root TH1 object.
+
 2017/01/20: release of version 1.1.4:
            - fixed few bugs concerning the correction of masses
 
