@@ -1,3 +1,7 @@
+2017/08/07: release of version 1.2.1:
+	    - Fixed bug for distance enum ConstituentSubtractor::angle
+	    - Added check for the jet-by-jet correction to not use the speed optimization
+
 2017/07/20: release of version 1.2.0:
 	    - Important change for the output corrected particles in case of correction of massive particles. The corrected zero pt particles with non-zero corrected delta_m (massive particles in rest) are now included in the output by default. This is the recommended usage. The user can change this behaviour by using function "set_remove_all_zero_pt_particles". By using argument true, all the zero pt corrected particles are removed.
 	    - Significant change in the speed of the whole event CS procedure. For small values of the _max_distance parameter (~0.25), the speed is now ~10-times greater.

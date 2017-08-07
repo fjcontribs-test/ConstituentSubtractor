@@ -1,6 +1,17 @@
 2017-07-20  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:
+	- Set version number to 1.2.1
+
+	* ConstituentSubtractor.cc
+	- Fixed bug for the distance enum ConstituentSubtractor::angle. Previously, the optimized rapidity ranges were used also for this distance type which was wrong. Now, the whole rapidity range is used (without optimization).
+	- Checking if ghosts are constructed for the jet-by-jet subtraction. In case they are constructed, error is thrown since such ConstituentSubtractor should be used only for whole event subtraction, and not jet-by-jet.
+
+
+
+2017-07-20  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
 	- Set version number to 1.2.0
 
 	* ConstituentSubtractor.cc

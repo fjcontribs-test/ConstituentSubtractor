@@ -93,6 +93,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     if (!_bge_rho && !_externally_supplied_rho_rhom){
       throw Error("ConstituentSubtractor::result() constituent subtraction needs a BackgroundEstimator or a value for rho.");
     }
+    if (_ghosts_constructed) throw Error("ConstituentSubtractor::result() The ghosts are constructed, but they are not needed when using this function. When you want to perform jet-by-jet correction, initialize a new ConstituentSubtractor without construction of ghosts.");
 
     ///----------------------------------------------------------------------
     /// sift ghosts and particles in the input jet
@@ -238,7 +239,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     /// finding the rapidity range of particles for each ghost to achieve faster performance in the double loop over particles and proxies below
     double max_number_pairs=0;
     std::vector<unsigned int> backgroundProxies_minParticleIndex,backgroundProxies_maxParticleIndex;
-    if (_use_max_distance && _ghosts_rapidity_sorted){
+    if (_use_max_distance && _distance==ConstituentSubtractor::deltaR && _ghosts_rapidity_sorted){
       for (unsigned int j=0;j<_ghosts_rapidities.size();++j){
 	unsigned int min=this->_find_index_after(_ghosts_rapidities[j]-_max_distance,particles_rap);
 	unsigned int max=this->_find_index_before(_ghosts_rapidities[j]+_max_distance,particles_rap);
@@ -255,7 +256,10 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	backgroundProxies_minParticleIndex.push_back(0);
 	backgroundProxies_maxParticleIndex.push_back(nParticles);      
       }
-      if (_use_max_distance && _ghosts_constructed) max_number_pairs=nParticles*nBackgroundProxies*_max_distance*_max_distance/4./_max_eta;
+      if (_use_max_distance && _ghosts_constructed){
+	if (_distance==ConstituentSubtractor::deltaR) max_number_pairs=nParticles*nBackgroundProxies*_max_distance*_max_distance/4./_max_eta;
+	if (_distance==ConstituentSubtractor::angle) max_number_pairs=nParticles*nBackgroundProxies*_max_distance/3.141593;
+      }
       else max_number_pairs=nParticles*nBackgroundProxies;
     }
     
@@ -289,10 +293,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     ///
     /// sorting of the CS distances
     std::sort(CS_distances.begin(),CS_distances.end(),ConstituentSubtractor::_function_used_for_sorting);
-    
+
     ///----------------------------------------------------------------------
     /// the iterative process. Here, only finding the fractions of pt or delta_m=mt-pt to be corrected. The actual correction of particles is done later.
     unsigned long nStoredPairs=CS_distances.size();
+
     std::vector<double> backgroundProxies_fraction_of_pt(nBackgroundProxies,1.);
     std::vector<double> particles_fraction_of_pt(nParticles,1.);
     std::vector<double> backgroundProxies_fraction_of_mtMinusPt(nBackgroundProxies,1.);
