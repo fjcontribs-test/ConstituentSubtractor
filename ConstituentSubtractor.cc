@@ -24,7 +24,6 @@
 
 #include "ConstituentSubtractor.hh"
 
-
 FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh
 
 namespace contrib{
@@ -268,13 +267,34 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     std::vector<std::pair<double,std::pair<int,int> > > CS_distances;  // storing three elements: the CS distance, and corresponding particle and proxy indexes
     CS_distances.reserve(max_number_pairs);
 
+    bool skip_particles_outside_phi_range=false; // used for speed optimization
+    if (_distance==ConstituentSubtractor::deltaR && _use_max_distance && _max_distance<twopi/2.*0.9999 && _ghosts_constructed) skip_particles_outside_phi_range=true;
+    double distance_transformed = 0;
+    bool switched=false;
+    double particle_phi_max=0;
+    double particle_phi_min=0;
     for (unsigned int j=0;j<nBackgroundProxies; ++j){
+      if (skip_particles_outside_phi_range){
+	switched=false;
+	particle_phi_max=backgroundProxies_phi[j]+_max_distance;
+	particle_phi_min=backgroundProxies_phi[j]-_max_distance;
+	if (particle_phi_max>twopi){
+	  particle_phi_min=particle_phi_max-twopi;
+	  particle_phi_max=backgroundProxies_phi[j]-_max_distance;
+	  switched=true;
+	}
+	if (particle_phi_min<0){
+	  particle_phi_max=particle_phi_min+twopi;
+	  particle_phi_min=backgroundProxies_phi[j]+_max_distance;
+	  switched=true;
+	}
+      }
       for (unsigned int i=backgroundProxies_minParticleIndex[j];i<backgroundProxies_maxParticleIndex[j];++i){
-	double distance_transformed = 0;
 	if (_distance==ConstituentSubtractor::deltaR){
+	  if (skip_particles_outside_phi_range) if ((switched && particles_phi[i]>particle_phi_min && particles_phi[i]<particle_phi_max) || (!switched && (particles_phi[i]<particle_phi_min || particles_phi[i]>particle_phi_max))) continue;  // speed optimization only, this line has no effect on the subtraction performance
 	  double deltaPhi=fabs(backgroundProxies_phi[j]-particles_phi[i]);
 	  if (deltaPhi>pi) deltaPhi=twopi-deltaPhi;
-	  double deltaRap=fabs(backgroundProxies_rap[j]-particles_rap[i]);
+	  double deltaRap=backgroundProxies_rap[j]-particles_rap[i];
 	  distance_transformed = deltaPhi*deltaPhi+deltaRap*deltaRap;
 	}
 	if (_distance==ConstituentSubtractor::angle){
@@ -285,7 +305,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	}
 	if (!_use_max_distance || distance_transformed<=max_distance_transformed){
 	  double CS_distance = distance_transformed*particle_factors[i];
-	  CS_distances.push_back(std::make_pair(CS_distance,std::make_pair(i,j)));
+	  CS_distances.push_back(std::make_pair(CS_distance,std::make_pair(i,j))); // have tried to use emplace_back and tuple here - did not lead to any speed improvement
 	}
       }
     }
@@ -537,6 +557,12 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     else _use_max_distance=false; 
   }
 
+
+  void ConstituentSubtractor::set_max_standardDeltaR(double max_distance){
+    this->set_max_distance(max_distance);
+  }
+
+
   void ConstituentSubtractor::set_max_distance_sequential(double max_distance_sequential){
     _max_distance_sequential=max_distance_sequential;
   }
@@ -566,14 +592,10 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   }
 
 
-  /*  bool ConstituentSubtractor::_function_used_for_sorting(std::pair<double,int>  const &i,std::pair<double, int>  const &j){
-    return (i.first < j.first);
-  }
-  */
   bool ConstituentSubtractor::_function_used_for_sorting(std::pair<double,std::pair<int,int> >  const &i,std::pair<double,std::pair<int,int> >  const &j){
     return (i.first < j.first);
   }
-
+  
   bool ConstituentSubtractor::_rapidity_sorting(fastjet::PseudoJet const &i,fastjet::PseudoJet  const &j){
     return (i.rap() < j.rap());
   }

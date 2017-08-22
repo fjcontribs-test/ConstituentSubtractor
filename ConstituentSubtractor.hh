@@ -151,6 +151,10 @@ namespace contrib{
     ///
     /// function to change the free parameter max_distance. The distance is defined by enum Distance. The particle-ghost pairs with distance>max_distance are not used. When max_distance<=0, the max_distance parameter is not used (no upper limit on distance). The default value is -1, i.e. by default there is no upper limit for possible distance values. 
     void set_max_distance(double max_distance);
+     
+    ///
+    /// function to change the free parameter max_distance. It is the same as the set_max_distance function. It is added back for backward-comptibility (since it was replaced in ConstituentSubtractor version 1.1.3 with function set_max_distance). It should be not used.
+    void set_max_standardDeltaR(double max_distance);
     
     ///
     /// function to change the free parameter max_distance_sequential for sequantial subtraction. This is the smaller maximal deltaR distance used in the first subtraction. 
@@ -162,7 +166,6 @@ namespace contrib{
     
     ///
     /// This function returns true if the first argument is smaller than the second argument, otherwise returns false. The comparison is done only on the first element in the two pairs. This function is used to sort in ascending order the deltaR values for each pair particle-ghost while keeping track of particles and ghosts
-    //    static bool _function_used_for_sorting(std::pair<double,int> const &i,std::pair<double, int> const &j);
     static bool _function_used_for_sorting(std::pair<double,std::pair<int,int> >  const &i,std::pair<double,std::pair<int,int> >  const &j);
 
     ///
