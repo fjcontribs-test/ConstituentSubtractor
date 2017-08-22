@@ -1,3 +1,83 @@
+2017-08-21  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.2
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+          - Added function set_max_standardDeltaR for backward compatibility. It was replaced in version 1.1.3 by function set_max_distance. In this version, it does the same as the function set_max_distance.
+	  - Further speed improvement for whole event subtraction (especially for small _max_distance parameters, such as 0.25)
+
+	
+
+
+2017-08-07  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.1
+
+	* ConstituentSubtractor.cc
+	- Fixed bug for the distance enum ConstituentSubtractor::angle. Previously, the optimized rapidity ranges were used also for this distance type which was wrong. Now, the whole rapidity range is used (without optimization).
+	- Checking if ghosts are constructed for the jet-by-jet subtraction. In case they are constructed, error is thrown since such ConstituentSubtractor should be used only for whole event subtraction, and not jet-by-jet.
+
+
+
+2017-07-20  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.0
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Important change for the output corrected particles in case of correction of massive particles. The corrected zero pt particles with non-zero corrected delta_m (massive particles in rest) are now included in the output. Previously, all the zero pt corrected particles were discarded. Now, only the zero pt and zero delta_m corrected particles are discarded. The corrected particles with zero pt and non-zero delta_m are kept (their pt is set to very small value (1e-200 GeV)). This should have better performance for jet energy and jet mass. If the user wants, he/she can still discard those zero pt particles in his/her own code, e.g. by requiring particles with pt > 1e-100 GeV.
+	- Implemented changes to significantly increase the speed of the CS algorithm for the whole event subtraction. The performance is exactly the same. Only the speed is much higher. For small values of _max_distance parameter, the speed is now ~10-times higher. For larger values of the _max_distance parameter, the speed is ~2-times higher.
+	
+	* RescalingClasses.cc
+	* RescalingClasses.hh:
+	- Added new rescaling classes:
+		- BackgroundRescalingYPhiFromRoot - rescaling of background using Root TH2 histogram binned in rapidity vs azimuth
+		- BackgroundRescalingYPhiUsingVectorForY - rescaling of background for heavy ions - using eliptic flow parameters and rapidity dependence recorded in a vector<double>
+		- BackgroundRescalingYPhiUsingVectors - rescaling of background using objcet vector<vector<double> > containing the rapidity vs azimuth dependence
+	
+	* example_background_rescaling.cc
+	- Added more examples for usage of rescaling classes
+
+	* example_background_rescaling.ref
+	* example.ref
+	* example_whole_event.ref
+	* example_whole_event_using_charged_info.ref
+	- Updated example outputs due to the inclusion of massive zero pt corrected particles in the output.
+	        
+
+	
+
+2017-07-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.1.6
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Implemented suggestion from Marta Verweij:
+		- Added new functions: "get_ghosts" and "get_ghosts_area". They return the vector of ghosts and the corresponding ghost areas used for whole event subtraction.
+		- Changed the function "construct_ghosts_uniformly" to be public
+        	- Now the user does not need to provide the BackgroundEstimator to CS, but he/she can do background estimation independently and then assign the estimated background to ghosts. The procedure is the following:
+			- construct the ghosts with function "construct_ghosts_uniformly"
+			- get them with functions "get_ghosts" and "get_ghosts_area"
+			- do background estimation independently and assign the corresponding background estimates to ghosts
+			- use the function "do_subtraction" to subtract the modified ghosts from real particles.
+	
+	
+	* RescalingClasses.cc
+	* RescalingClasses.hh:
+	- Added new rescaling class template BackgroundRescalingYFromRootPhi - useful mainly for heavy ion events. The rapidity dependance is taken from a Root TH1 object provided by the user. The next parameters are used to parametrize the eliptic flow.
+
+	
+	* example_background_rescaling.cc
+	- Added example for usage of the new rescaling class BackgroundRescalingYFromRootPhi (commented at the beginning of the macro).
+	
+
+	
 2017-01-25  Gavin Salam  <gavin.salam@cern.ch>
 
 	* VERSION:
