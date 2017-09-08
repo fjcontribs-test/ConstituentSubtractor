@@ -1,3 +1,15 @@
+2017-09-08  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.3
+
+	* ConstituentSubtractor.cc
+        - In the previous version the zero pt massive corrected particles had pt set to 1e-200. This caused a warning when the active area was used during clustering. Now, the zero pt is set to 1e-50, which removed the warning.
+
+	* Makefile
+	- Temporarily removed the test example_whole_event_using_charged_info. The reason is that it gives different output particles when running on MacOS 10.12.6, Apple LLVM version 8.1.0 (clang-802.0.42) as Gavin Salam found. The difference is tiny: one zero pt and zero mass particle appears additionally when running on MAC, which has no impact on the performance of the correction. 
+
+	
 2017-08-21  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

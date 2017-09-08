@@ -360,7 +360,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       bool particle_mtMinusPt_larger_than_zero=(_do_mass_subtraction && particles_fraction_of_mtMinusPt[i]>0 && particles_mt[i]>particles_pt[i]);
       if (!particle_pt_larger_than_zero && !particle_mtMinusPt_larger_than_zero) continue;
       if (!particle_pt_larger_than_zero && _remove_all_zero_pt_particles) continue;
-      double subtracted_pt=1e-200;
+      double subtracted_pt=1e-50;
       if (particle_pt_larger_than_zero) subtracted_pt=particles_pt[i]*particles_fraction_of_pt[i];
       double  subtracted_mtMinusPt=0;
       if (particle_mtMinusPt_larger_than_zero) subtracted_mtMinusPt=(particles_mt[i]-particles_pt[i])*particles_fraction_of_mtMinusPt[i];
