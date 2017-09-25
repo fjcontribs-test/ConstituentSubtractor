@@ -42,7 +42,7 @@ int main(){
   subtractor.set_do_mass_subtraction(true);   // specify if also the mass term sqrt(pT^2+m^2)-pT should be corrected or not 
   double CBS=1.0;  // choose the scale for scaling the background charged particles
   double CSS=1.0;  // choose the scale for scaling the signal charged particles
-
+  subtractor.set_remove_zero_pt_and_mtMinusPt_particles(false); // set to false if you want to have also the zero pt and mtMinuspt particles in the output. Set to true, if not. The choice has no effect on the performance. By deafult, these particles are removed - this is the recommended way since then the output contains much less particles, and therefore the next step (e.g. clustering) is faster. In this example, it is set to false to make sure that this test is successful on all systems (mac, linux).
 
   // event loop
   // read in input particles
@@ -87,7 +87,7 @@ int main(){
 
   vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,maxEta);
   ios::fmtflags f( cout.flags() );
-  cout << setprecision(4) << fixed;
+  cout << setprecision(7) << fixed;
   cout << endl << "Corrected particles in the whole event:" << endl;
   for (unsigned int i=0; i<corrected_event.size(); i++){
     const PseudoJet &particle = corrected_event[i];
@@ -109,7 +109,7 @@ int main(){
   // subtract and print the result
   //----------------------------------------------------------
   cout.flags( f );
-  cout << setprecision(4);
+  cout << setprecision(7);
   cout << "Original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){
     const PseudoJet &jet = hard_jets[i];

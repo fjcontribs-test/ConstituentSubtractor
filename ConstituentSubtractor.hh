@@ -70,7 +70,7 @@ namespace contrib{
     ///
     /// default ctor
     ConstituentSubtractor() : 
-      _bge_rho(0), _bge_rhom(0), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _do_mass_subtraction(false), _distance(deltaR), _alpha(0), _polarAngleExp(0), _max_distance(-1), _max_distance_sequential(-1), _remove_all_zero_pt_particles(false), _use_max_distance(false), _ghost_area(0.01), _grid_size_phi(-1), _grid_size_rap(-1), _ghosts_constructed(false), _ghosts_rapidity_sorted(false), _n_ghosts_phi(-1), _max_eta(0), _ghosts(0), _ghosts_area(0), _ghosts_rapidities(0){}
+      _bge_rho(0), _bge_rhom(0), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _do_mass_subtraction(false), _distance(deltaR), _alpha(0), _polarAngleExp(0), _max_distance(-1), _max_distance_sequential(-1), _remove_zero_pt_and_mtMinusPt_particles(true), _remove_all_zero_pt_particles(false), _use_max_distance(false), _ghost_area(0.01), _grid_size_phi(-1), _grid_size_rap(-1), _ghosts_constructed(false), _ghosts_rapidity_sorted(false), _n_ghosts_phi(-1), _max_eta(0), _ghosts(0), _ghosts_area(0), _ghosts_rapidities(0){}
 
     ///
     /// Constructor that takes a pointer to a background estimator for rho and optionally a pointer to a background estimator for rho_m.  If the latter is not supplied, rho_m is assumed to always be zero (this behaviour can be changed by calling use_common_bge_for_rho_and_rhom).
@@ -129,7 +129,11 @@ namespace contrib{
     void set_do_mass_subtraction(bool value=true);
     
     ///
-    /// set to true, if you want remove all zero pt particles - this means removing also particles with zero delta_m (massive particles with zero pt). Defaulty, the zero pt particles with non-zero delta_m are not removed. 
+    /// set to true, if you want to remove particles which have zero both, pt and mtMinusPt. By default, these particles are removed. 
+    void set_remove_zero_pt_and_mtMinusPt_particles(bool value=true);
+    
+    ///
+    /// set to true, if you want to remove all zero pt particles - this means removing also particles with zero delta_m (massive particles with zero pt). By default, the zero pt particles with non-zero delta_m are not removed. 
     void set_remove_all_zero_pt_particles(bool value=true);
     
     ///
@@ -202,6 +206,7 @@ namespace contrib{
     double _polarAngleExp;
     double _max_distance;
     double _max_distance_sequential;
+    bool _remove_zero_pt_and_mtMinusPt_particles;
     bool _remove_all_zero_pt_particles;
     bool _use_max_distance;
     double _ghost_area;

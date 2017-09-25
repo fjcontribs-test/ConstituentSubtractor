@@ -40,6 +40,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     else _use_max_distance=false;
     _polarAngleExp=0;
     _ghost_area=0.01;
+    _remove_zero_pt_and_mtMinusPt_particles=true;
     _remove_all_zero_pt_particles=false;
     _max_eta=0;
     _ghosts_constructed=false;
@@ -59,6 +60,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     assert(_rhom >= 0);
     _polarAngleExp=0;
     _ghost_area=0.01;
+    _remove_zero_pt_and_mtMinusPt_particles=true;
     _remove_all_zero_pt_particles=false;
     _ghosts_constructed=false;
     _ghosts_rapidity_sorted=false;
@@ -356,9 +358,13 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     for (unsigned int i=0;i<nParticles; ++i){
       ///
       /// particles with zero pt and zero mtMinusPt are removed. Particles with zero pt and non-zero mtMinusPt (i.e. massive particles in rest) are kept with very small pt (1e-200 GeV) - the user can decide in his/her code if to remove or not to remove them.
+
+      /*      if (particles_phi[i]>5.9556 && particles_phi[i]<5.9558){
+	std::cout << "fraction of pt: " << particles_fraction_of_pt[i] << "  pt: " << particles_pt[i] << "  fraction of deltam: " << particles_fraction_of_mtMinusPt[i] << "  deltam: " << particles_mt[i] << "  rap: " << particles_rap[i] << std::endl;
+	}*/
       bool particle_pt_larger_than_zero=(particles_fraction_of_pt[i]>0 && particles_pt[i]>0);
       bool particle_mtMinusPt_larger_than_zero=(_do_mass_subtraction && particles_fraction_of_mtMinusPt[i]>0 && particles_mt[i]>particles_pt[i]);
-      if (!particle_pt_larger_than_zero && !particle_mtMinusPt_larger_than_zero) continue;
+      if (!particle_pt_larger_than_zero && !particle_mtMinusPt_larger_than_zero && _remove_zero_pt_and_mtMinusPt_particles) continue;
       if (!particle_pt_larger_than_zero && _remove_all_zero_pt_particles) continue;
       double subtracted_pt=1e-50;
       if (particle_pt_larger_than_zero) subtracted_pt=particles_pt[i]*particles_fraction_of_pt[i];
@@ -370,6 +376,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       subtracted_const.reset_momentum_PtYPhiM(subtracted_pt,particles_rap[i],particles_phi[i],sqrt(mass_squared));
       subtracted_const.set_user_index(particles_sorted[i].user_index());
       subtracted_particles.push_back(subtracted_const);
+      /*if (particles_phi[i]>5.9556 && particles_phi[i]<5.9558){
+	std::cout << "pt: " << subtracted_const.pt() << "  rap: " << subtracted_const.rap() << "  mass: " << subtracted_const.m() << std::endl;
+	}*/
     }
     ///
     /// get the remaining background proxies if requested:
@@ -584,6 +593,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   void ConstituentSubtractor::set_ghost_area(double ghost_area){
     _ghost_area=ghost_area;
     _ghosts_constructed=false;
+  }
+
+
+  void ConstituentSubtractor::set_remove_zero_pt_and_mtMinusPt_particles(bool value){
+    _remove_zero_pt_and_mtMinusPt_particles=value;
   }
 
 
