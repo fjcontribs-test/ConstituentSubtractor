@@ -1,3 +1,20 @@
+2017-12-18  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.4
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Added function set_remove_zero_pt_and_mtMinusPt_particles. When set to true, all particles are kept in the output. If set to false (default), the particles with zero pt and zero mtMinusPt are removed.
+	
+	* Makefile
+	- Added back the test example_whole_event_using_charged_info. 
+
+	* example_whole_event_using_charged_info.cc
+	* example_whole_event_using_charged_info.ref
+	- using set_remove_zero_pt_and_mtMinusPt_particles(false), printing more digits for the output, and changed the reference. Now this test is successful also for Gavin Salam.
+
+	
 2017-09-08  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

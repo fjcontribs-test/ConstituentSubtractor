@@ -1,3 +1,7 @@
+2017/12/18: release of version 1.2.4:
+	    - Added back the test example_whole_event_using_charged_info. The problem with this test was fixed by printing all the output particles (also with zero pt and zeo mtMinusPt values).
+
+
 2017/09/08: release of version 1.2.3:
 	    - Fixed warning for too low pt particles in case of active area computation
 	    - Temporarily removed the test example_whole_event_using_charged_info
