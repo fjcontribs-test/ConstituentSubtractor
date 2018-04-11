@@ -1,3 +1,14 @@
+2018-04-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.5
+
+	* ConstituentSubtractor.cc
+	- Fixed bug causing seg fault in ATLAS. The seg fault happened very rarely for events in which the particle with minimal or maximal rapidity had  had rapidity of special value (dependent on the parameters of ConstituentSubtractor).
+
+	* functions.hh
+	- In read_event added possibility to read event in format (pt, rap, phi, pid, charge) assuming zero masses.
+
 2017-12-18  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

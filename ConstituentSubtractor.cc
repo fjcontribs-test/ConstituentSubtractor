@@ -620,22 +620,22 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     int nIterations=log(size)/log(2)+2;
     unsigned int lowerBound=0;
     unsigned int upperBound=size-1;
-    if (value<vec[0]) return 0;
-    if (value>vec[size-1]) return size-1;
-    for (int i=0;i<nIterations;++i){
-      //      std::cout << i << "  lowerBound: " << lowerBound << std::endl;
-      unsigned int test=(upperBound+lowerBound)/2;
-      if (value>vec[test]){
-	if (value<vec[test+1]) return test+1;
-	lowerBound=test;
+    if (value<=vec[0]) return 0;
+    if (value>vec[size-1]) return size; // if the value is larger than the maximal possible rapidity, than setting min to size - then also max is set to size, and nothing will be run in the loop
+      for (int i=0;i<nIterations;++i){
+	unsigned int test=(upperBound+lowerBound)/2;
+	if (value>vec[test]){
+	  if (value<=vec[test+1]) return test+1;
+	  lowerBound=test;
+	}
+	else{
+	  if (value>vec[test-1]) return test;
+	  upperBound=test;
+	}
       }
-      else{
-	if (value>vec[test-1]) return test;
-	upperBound=test;
-      }
-    }
     return lowerBound;
   }
+
 
   unsigned int ConstituentSubtractor::_find_index_before(double const &value, std::vector<double> const &vec) const{
     int size=vec.size();
@@ -643,22 +643,22 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     int nIterations=log(size)/log(2)+1;
     unsigned int lowerBound=0;
     unsigned int upperBound=size-1;
-    if (value<vec[0]) return 1;  // it is higher by one to account for the "<" comparison in the for loop
-    if (value>vec[size-1]) return size;  // it is higher by one to account for the "<" comparison in the for loop
+    if (value<vec[0]) return 0;  // if the value is lower than the minimal possible rapidity, than setting max to 0 - then also min is set to 0, and nothing will be run in the loop 
+    if (value>=vec[size-1]) return size;  // it is higher by one to account for the "<" comparison in the for loop
     for (int i=0;i<nIterations;++i){
       unsigned int test=(upperBound+lowerBound)/2;
-      if (value>vec[test]){
+      if (value>=vec[test]){
 	if (value<vec[test+1]) return test+1;  // it is higher by one to account for the "<" comparison in the for loop
 	lowerBound=test;
       }
       else{
-	if (value>vec[test-1]) return test;  // it is higher by one to account for the "<" comparison in the for loop
+	if (value>=vec[test-1]) return test;  // it is higher by one to account for the "<" comparison in the for loop
 	upperBound=test;
       }
     }
     return upperBound+1;
   }
-
+  
 
 
 
