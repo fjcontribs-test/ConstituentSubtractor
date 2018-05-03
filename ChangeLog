@@ -1,3 +1,23 @@
+2018-05-03  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.6
+
+	* example.cc
+	* example_whole_event.cc
+	* example_background_rescaling.cc
+	* example_whole_event_using_charged_info.cc
+	* functions.hh
+	- Updated examples and added more comments
+
+	* example.ref
+	* example_whole_event.ref
+	* example_background_rescaling.ref
+	* example_whole_event_using_charged_info.ref
+	- Updated references to correspond to updated examples
+
+	
+
 2018-04-11  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:
