@@ -24,8 +24,14 @@
 //----------------------------------------------------------------------
 
 
+#include "fastjet/Selector.hh"
+#include "fastjet/tools/GridMedianBackgroundEstimator.hh"
+#include "fastjet/ClusterSequence.hh"
+#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh
+#include "RescalingClasses.hh" // In external code, this should be fastjet/contrib/RescalingClasses.hh
+ 
+
 #include "functions.hh"
-#include "RescalingClasses.hh"
 //#include "TH1D.h"
 //#include "TH2D.h"
 //#include "TF1.h"
@@ -144,42 +150,31 @@ int main(){
   vector<PseudoJet> hard_event, full_event;
   read_event(hard_event, full_event);
 
-  double maxEta=4;  // specify the maximal rapidity for the particles used in the subtraction
-  double maxEta_jet=3; // the maximal rapidity for selected jets
+  double max_eta=4;  // specify the maximal pseudorapidity for the particles used in the subtraction
+  double max_eta_jet=3; // the maximal pseudorapidity for selected jets
 
   // keep the particles up to 4 units in rapidity
-  hard_event = SelectorAbsEtaMax(maxEta)(hard_event);
-  full_event = SelectorAbsEtaMax(maxEta)(full_event);
+  hard_event = SelectorAbsEtaMax(max_eta)(hard_event);
+  full_event = SelectorAbsEtaMax(max_eta)(full_event);
 
   cout << "# read an event with " << hard_event.size() << " signal particles and " << full_event.size() - hard_event.size() << " background particles with pseudo-rapidity |eta|<4" << endl;
 
  
-  // do the clustering with ghosts and get the jets
-  //----------------------------------------------------------
+  // jet definition and jet selector
   JetDefinition jet_def(antikt_algorithm, 0.7);
-  AreaDefinition area_def(active_area_explicit_ghosts,GhostedAreaSpec(maxEta,1)); // the area definiton is used only for the jet backgroud estimator. It is not important for the ConstituentSubtractor when subtracting the whole event - this is not true when subtracting the individual jets
+  Selector sel_jets = SelectorNHardest(3) * SelectorAbsEtaMax(max_eta_jet);
 
-  ClusterSequenceArea clust_seq_hard(hard_event, jet_def, area_def);
-  ClusterSequenceArea clust_seq_full(full_event, jet_def, area_def);
-
-  Selector sel_jets = SelectorNHardest(3) * SelectorAbsRapMax(maxEta_jet);
-
+  // jet clustering
+  ClusterSequence clust_seq_hard(hard_event, jet_def);
+  ClusterSequence clust_seq_full(full_event, jet_def);
   vector<PseudoJet> hard_jets = sel_jets(clust_seq_hard.inclusive_jets());
   vector<PseudoJet> full_jets = sel_jets(clust_seq_full.inclusive_jets());
 
- // create what we need for the background estimation
-  //----------------------------------------------------------
-  JetDefinition jet_def_for_rho(kt_algorithm, 0.4);
-  Selector rho_range =  SelectorAbsEtaMax(maxEta-0.4);
-  //  ClusterSequenceArea clust_seq_rho(full_event, jet_def, area_def);  
 
-  JetMedianBackgroundEstimator bge_rho(rho_range, jet_def_for_rho, area_def);
-  BackgroundJetScalarPtDensity *scalarPtDensity=new BackgroundJetScalarPtDensity();
-  bge_rho.set_jet_density_class(scalarPtDensity); // this changes the computation of pt of patches from vector sum to scalar sum. The scalar sum seems more reasonable.
- 
-  // setting the TH1 rescaling:
+  // background estimation
+  GridMedianBackgroundEstimator bge_rho(max_eta,0.5);
+  // setting the rescaling:
   bge_rho.set_rescaling_class(&rescaling);
-
   bge_rho.set_particles(full_event);
   subtractor.set_background_estimator(&bge_rho);
 
@@ -188,8 +183,10 @@ int main(){
   cout << subtractor.description() << endl;
 
 
-  vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event,maxEta);
-  ClusterSequenceArea clust_seq_corr(corrected_event, jet_def, area_def);
+  // correction of the whole event with ConstituentSubtractor
+  vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event,max_eta);
+
+  ClusterSequence clust_seq_corr(corrected_event, jet_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
   // shape variables:
