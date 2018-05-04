@@ -32,6 +32,7 @@
 #include <fastjet/tools/JetMedianBackgroundEstimator.hh>
 #include <fastjet/tools/GridMedianBackgroundEstimator.hh>
 #include <fastjet/PseudoJet.hh>
+#include <fastjet/Selector.hh>
 #include <fastjet/tools/BackgroundEstimatorBase.hh>
 #include "fastjet/tools/Transformer.hh" // to derive Subtractor from Transformer
 #include "fastjet/LimitedWarning.hh"
@@ -69,8 +70,9 @@ namespace contrib{
    
     ///
     /// default ctor
-    ConstituentSubtractor() : 
-      _bge_rho(0), _bge_rhom(0), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _do_mass_subtraction(false), _distance(deltaR), _alpha(0), _polarAngleExp(0), _max_distance(-1), _max_distance_sequential(-1), _remove_zero_pt_and_mtMinusPt_particles(true), _remove_all_zero_pt_particles(false), _use_max_distance(false), _ghost_area(0.01), _grid_size_phi(-1), _grid_size_rap(-1), _ghosts_constructed(false), _ghosts_rapidity_sorted(false), _n_ghosts_phi(-1), _max_eta(0), _ghosts(0), _ghosts_area(0), _ghosts_rapidities(0){}
+    //    ConstituentSubtractor() : 
+    //     _bge_rho(0), _bge_rhom(0), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _do_mass_subtraction(false), _distance(deltaR), _alpha(0), _polarAngleExp(0), _max_distance(-1), _max_distance_sequential(-1), _remove_zero_pt_and_mtMinusPt_particles(true), _remove_all_zero_pt_particles(false), _use_max_distance(false), _ghost_area(0.01), _grid_size_phi(-1), _grid_size_rap(-1), _ghosts_constructed(false), _ghosts_rapidity_sorted(false), _n_ghosts_phi(-1), _max_eta(0), _ghosts(0), _ghosts_area(0), _ghosts_rapidities(0), _grid_size_background_estimator(0.5), _selector(0){}
+    ConstituentSubtractor();
 
     ///
     /// Constructor that takes a pointer to a background estimator for rho and optionally a pointer to a background estimator for rho_m.  If the latter is not supplied, rho_m is assumed to always be zero (this behaviour can be changed by calling use_common_bge_for_rho_and_rhom).
@@ -101,11 +103,17 @@ namespace contrib{
     std::vector<fastjet::PseudoJet>  subtract_event(std::vector<fastjet::PseudoJet> const &particles, double max_eta);
     
     ///
-    /// do the subtraction of the whole event using the tracking information for charged particles, i.e. the 4-momenta of charged particles from signal vertex, and 4-momenta of charged particles from background. The user can set the scaling of charged particles from background and signal using parameters charged_background_scale (CBS) and charged_signal_scale (CSS). These scales are useful if one assumes correlation between charged and neutral particles or in case the inputs from calorimeter are miscalibrated wrt tracks. In case CBS=CSS=0, the input charged particles are not used. In case CBS=CSS=1, the input charged particles are not scaled. Recommending to try several combinations for CBS and CSS from range [0.8, 1.5]. It is no more necessary to provide background estimator. The GridMedianBackgroundEstimator is used - probably more flexibility will be added in the future. The rescaling function for background estimator can be also provided - the rescaling function will be used for the event after subtracting charged scaled particles.
+    /// do the subtraction of the whole event using the tracking information for charged particles, i.e. the 4-momenta of charged particles from signal vertex, and 4-momenta of charged particles from background. The user can set the scaling of charged particles from background and signal using parameters charged_background_scale (CBS) and charged_signal_scale (CSS). These scales are useful if one assumes correlation between charged and neutral particles or in case the inputs from calorimeter are miscalibrated wrt tracks. In case CBS=CSS=0, the input charged particles are not used. In case CBS=CSS=1, the input charged particles are not scaled. Recommending to try several combinations for CBS and CSS from range [0.8, 1.5]. It is no more necessary to provide background estimator. The GridMedianBackgroundEstimator is used - probably more flexibility will be added in the future. The rescaling function for background estimator can be also provided - the rescaling function will be used for the event after subtracting charged scaled particles.  The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.
     std::vector<fastjet::PseudoJet>  subtract_event_using_charged_info(std::vector<fastjet::PseudoJet> const &particles, double charged_background_scale, std::vector<fastjet::PseudoJet> const &charged_background, double charged_signal_scale, std::vector<fastjet::PseudoJet> const &charged_signal, double max_eta, fastjet::FunctionOfPseudoJet<double> *rescaling=0);
     
+
     ///
-    /// do the subtraction of the whole event in two steps: in the first step, very small max_distance is used (0.1), and in the second step larger max_distance is used (1) to subtract the remaining background proxies                                                                           
+    /// set the grid size (not area) for the background estimation with GridMedianBackgroundEstimator  when using charged info
+    void set_grid_size_background_estimator(double const &grid_size_background_estimator);
+
+
+    ///
+    /// do the subtraction of the whole event in two steps: in the first step, arbitrary small max_distance is used (using function set_max_distance_sequential), and in the second step larger max_distance can be used (using function set_max_distance) to subtract the remaining background proxies.  The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.                                                                           
     std::vector<fastjet::PseudoJet>  sequential_subtraction(std::vector<fastjet::PseudoJet> const &particles, double max_eta);
         
     ///
@@ -189,6 +197,11 @@ namespace contrib{
     std::vector<double>  get_ghosts_area();
 
 
+    ///
+    /// Set selector - this allows to perform Constituent Subtraction in certain phase space when using the whole event correction. Only ghosts which pass the selector are used in the correction. No selection is done on particles (i.e. the user needs to perform the selection before applying ConstituentSubtractor if he/she wishes). The default behaviour is to not use any selector. The user should remember that the max_eta restriction is applied in any case, e.g. when using the function "subtract_event(particles,max_eta)", then ghosts are distributed to maximal eta max_eta and particles outside this region are discarded.
+    void set_selector(fastjet::Selector* selector);
+
+
 
   protected:
     std::vector<fastjet::PseudoJet> get_background_proxies_from_ghosts(std::vector<fastjet::PseudoJet> const &ghosts,std::vector<double> const &ghosts_area) const;
@@ -219,6 +232,8 @@ namespace contrib{
     std::vector<fastjet::PseudoJet> _ghosts;
     std::vector<double> _ghosts_area;
     std::vector<double> _ghosts_rapidities; // used for uniform grid
+    double _grid_size_background_estimator;
+    fastjet::Selector *_selector;
     static LimitedWarning _warning_unused_rhom;
   };
   

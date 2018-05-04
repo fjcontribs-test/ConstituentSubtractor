@@ -1,3 +1,25 @@
+2018-05-04  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.7
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Added possibility to perform whole event correction in a certain phase space defined by input Selector
+	- Added possibity to change the grid size for GridMedianBackgroundEstimator when using charged info - the default value is now 0.5
+	- Faster correction in case the distance is ConstituentSubtractor::angle
+
+	* example_whole_event.cc
+	* example_whole_event_using_charged_info.cc
+	- Updated examples
+
+	* example_whole_event.ref
+	* example_whole_event_using_charged_info.ref
+	- Updated references to correspond to updated examples
+
+	
+
+
 2018-05-03  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

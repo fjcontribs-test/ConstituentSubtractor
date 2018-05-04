@@ -1,3 +1,9 @@
+2018/05/04: release of version 1.2.7:
+	    - Added possibility to correct only certain phase space defined by an input fastjet::Selector
+	    - Added possibility to change the grid size for background estimation when using function subtract_event_using_charged_info
+	    - Update example for whole event correction.
+
+
 2018/05/03: release of version 1.2.6:
 	    - Updated examples to be more clear.
 

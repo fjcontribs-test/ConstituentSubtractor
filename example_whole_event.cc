@@ -41,9 +41,14 @@ int main(){
   // set up before event loop:
   contrib::ConstituentSubtractor subtractor;
   subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta
-  subtractor.set_max_distance(3); // free parameter for the maximal allowed distance between particle i and ghost k
+  subtractor.set_max_distance(0.3); // free parameter for the maximal allowed distance between particle i and ghost k
   subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+
+  // example selector for ConstituentSubtractor:
+  Selector sel_CS_correction = SelectorPhiRange(0,3) * SelectorEtaMin(-1.5) * SelectorEtaMax(0);
+  //subtractor.set_selector(&sel_CS_correction); // uncomment in case you want to use selector
+
 
   // event loop
   // read in input particles
