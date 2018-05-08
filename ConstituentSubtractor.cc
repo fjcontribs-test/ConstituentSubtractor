@@ -31,6 +31,36 @@ namespace contrib{
 LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
+  ///
+  /// default constructor
+  ConstituentSubtractor::ConstituentSubtractor(){
+    _bge_rho=0;
+    _bge_rhom=0;
+    _common_bge=false;
+    _rhom_from_bge_rhom=false;
+    _externally_supplied_rho_rhom=false;
+    _do_mass_subtraction=false;
+    _distance=deltaR;
+    _alpha=0;
+    _polarAngleExp=0;
+    _max_distance=-1;
+    _max_distance_sequential=-1;
+    _remove_zero_pt_and_mtMinusPt_particles=true;
+    _remove_all_zero_pt_particles=false;
+    _use_max_distance=false;
+    _ghost_area=0.01;
+    _grid_size_phi=-1;
+    _grid_size_rap=-1;
+    _ghosts_constructed=false;
+    _ghosts_rapidity_sorted=false;
+    _n_ghosts_phi=-1;
+    _max_eta=0;
+    _grid_size_background_estimator=0.5;
+    _selector=0;
+  }
+
+
+
   /// Constructor that takes a pointer to a background estimator for
   /// rho and optionally a pointer to a background estimator for
   /// rho_m.
@@ -48,6 +78,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _n_ghosts_phi=-1;
     _do_mass_subtraction=false;
     if (_common_bge || bge_rhom) _do_mass_subtraction=true;
+    _selector=0;
   }
 
   ///
@@ -67,6 +98,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _n_ghosts_phi=-1;
     _do_mass_subtraction=true;
     _max_eta=0;
+    _selector=0;
   }
 
 
@@ -216,7 +248,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
     ///
     /// get the kinematic variables for particles and background proxies in advance to achieve faster performance
-    std::vector<double> particles_phi,particles_rap,particles_pt,particles_mt,pt_factors,polarAngle_factors,particle_factors;
+    std::vector<double> particles_phi,particles_rap,particles_pt,particles_mt,pt_factors,polarAngle_factors,particle_factors,particles_px_normalized,particles_py_normalized,particles_pz_normalized;
     for (unsigned int i=0;i<nParticles; ++i){
       particles_phi.push_back(particles_sorted[i].phi());
       particles_rap.push_back(particles_sorted[i].rap());
@@ -224,23 +256,35 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       particles_mt.push_back(particles_sorted[i].mt());
       if (fabs(_alpha)>1e-5) pt_factors.push_back(pow(particles_pt[i],_alpha));
       else  pt_factors.push_back(1);
-      if (fabs(_polarAngleExp)>1e-5) polarAngle_factors.push_back(pow(particles_pt[i]/sqrt(particles_sorted[i].pt2()+particles_sorted[i].pz()*particles_sorted[i].pz()),_polarAngleExp));
+      double momentum=sqrt(particles_sorted[i].pt2()+particles_sorted[i].pz()*particles_sorted[i].pz());
+      if (fabs(_polarAngleExp)>1e-5) polarAngle_factors.push_back(pow(particles_pt[i]/momentum,_polarAngleExp));
       else  polarAngle_factors.push_back(1);
       particle_factors.push_back(pt_factors[i]*polarAngle_factors[i]);
+      if (_distance==ConstituentSubtractor::angle){
+	particles_px_normalized.push_back(particles_sorted[i].px()/momentum);
+	particles_py_normalized.push_back(particles_sorted[i].py()/momentum);
+	particles_pz_normalized.push_back(particles_sorted[i].pz()/momentum);
+      }
     }
-    std::vector<double> backgroundProxies_phi,backgroundProxies_rap,backgroundProxies_pt,backgroundProxies_mt;
+    std::vector<double> backgroundProxies_phi,backgroundProxies_rap,backgroundProxies_pt,backgroundProxies_mt,backgroundProxies_px_normalized,backgroundProxies_py_normalized,backgroundProxies_pz_normalized;
     for (unsigned int j=0;j<nBackgroundProxies;++j){
       backgroundProxies_phi.push_back(backgroundProxies[j].phi());
       backgroundProxies_rap.push_back(backgroundProxies[j].rap());
       backgroundProxies_pt.push_back(backgroundProxies[j].pt());
       backgroundProxies_mt.push_back(backgroundProxies[j].mt());
+      if (_distance==ConstituentSubtractor::angle){
+	double momentum=sqrt(backgroundProxies[j].pt2()+backgroundProxies[j].pz()*backgroundProxies[j].pz());
+	backgroundProxies_px_normalized.push_back(backgroundProxies[j].px()/momentum);
+	backgroundProxies_py_normalized.push_back(backgroundProxies[j].py()/momentum);
+	backgroundProxies_pz_normalized.push_back(backgroundProxies[j].pz()/momentum);
+      }
     }
 
     ///
     /// finding the rapidity range of particles for each ghost to achieve faster performance in the double loop over particles and proxies below
     double max_number_pairs=0;
     std::vector<unsigned int> backgroundProxies_minParticleIndex,backgroundProxies_maxParticleIndex;
-    if (_use_max_distance && _distance==ConstituentSubtractor::deltaR && _ghosts_rapidity_sorted){
+    if (_use_max_distance && _distance==ConstituentSubtractor::deltaR && _ghosts_rapidity_sorted && !_selector){
       for (unsigned int j=0;j<_ghosts_rapidities.size();++j){
 	unsigned int min=this->_find_index_after(_ghosts_rapidities[j]-_max_distance,particles_rap);
 	unsigned int max=this->_find_index_before(_ghosts_rapidities[j]+_max_distance,particles_rap);
@@ -257,7 +301,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	backgroundProxies_minParticleIndex.push_back(0);
 	backgroundProxies_maxParticleIndex.push_back(nParticles);      
       }
-      if (_use_max_distance && _ghosts_constructed){
+      if (_use_max_distance && _ghosts_constructed && !_selector){
 	if (_distance==ConstituentSubtractor::deltaR) max_number_pairs=nParticles*nBackgroundProxies*_max_distance*_max_distance/4./_max_eta;
 	if (_distance==ConstituentSubtractor::angle) max_number_pairs=nParticles*nBackgroundProxies*_max_distance/3.141593;
       }
@@ -270,7 +314,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     CS_distances.reserve(max_number_pairs);
 
     bool skip_particles_outside_phi_range=false; // used for speed optimization
-    if (_distance==ConstituentSubtractor::deltaR && _use_max_distance && _max_distance<twopi/2.*0.9999 && _ghosts_constructed) skip_particles_outside_phi_range=true;
+    if (_distance==ConstituentSubtractor::deltaR && _use_max_distance && _max_distance<twopi/2.*0.9999 && _ghosts_constructed && !_selector) skip_particles_outside_phi_range=true;
     double distance_transformed = 0;
     bool switched=false;
     double particle_phi_max=0;
@@ -300,10 +344,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	  distance_transformed = deltaPhi*deltaPhi+deltaRap*deltaRap;
 	}
 	if (_distance==ConstituentSubtractor::angle){
-	  double particle_magnitude=sqrt(particles_sorted[i].pt2()+particles_sorted[i].pz()*particles_sorted[i].pz());
-	  double backgroundProxy_magnitude=sqrt(backgroundProxies[j].pt2()+backgroundProxies[j].pz()*backgroundProxies[j].pz());
-	  double scalar_product = particles_sorted[i].px()*backgroundProxies[j].px() + particles_sorted[i].py()*backgroundProxies[j].py() + particles_sorted[i].pz()*backgroundProxies[j].pz();
-	  distance_transformed = -scalar_product/particle_magnitude/backgroundProxy_magnitude;
+	  distance_transformed=-(particles_px_normalized[i]*backgroundProxies_px_normalized[j]+particles_py_normalized[i]*backgroundProxies_py_normalized[j]+particles_pz_normalized[i]*backgroundProxies_pz_normalized[j]);
 	}
 	if (!_use_max_distance || distance_transformed<=max_distance_transformed){
 	  double CS_distance = distance_transformed*particle_factors[i];
@@ -359,9 +400,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       ///
       /// particles with zero pt and zero mtMinusPt are removed. Particles with zero pt and non-zero mtMinusPt (i.e. massive particles in rest) are kept with very small pt (1e-200 GeV) - the user can decide in his/her code if to remove or not to remove them.
 
-      /*      if (particles_phi[i]>5.9556 && particles_phi[i]<5.9558){
-	std::cout << "fraction of pt: " << particles_fraction_of_pt[i] << "  pt: " << particles_pt[i] << "  fraction of deltam: " << particles_fraction_of_mtMinusPt[i] << "  deltam: " << particles_mt[i] << "  rap: " << particles_rap[i] << std::endl;
-	}*/
       bool particle_pt_larger_than_zero=(particles_fraction_of_pt[i]>0 && particles_pt[i]>0);
       bool particle_mtMinusPt_larger_than_zero=(_do_mass_subtraction && particles_fraction_of_mtMinusPt[i]>0 && particles_mt[i]>particles_pt[i]);
       if (!particle_pt_larger_than_zero && !particle_mtMinusPt_larger_than_zero && _remove_zero_pt_and_mtMinusPt_particles) continue;
@@ -376,9 +414,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       subtracted_const.reset_momentum_PtYPhiM(subtracted_pt,particles_rap[i],particles_phi[i],sqrt(mass_squared));
       subtracted_const.set_user_index(particles_sorted[i].user_index());
       subtracted_particles.push_back(subtracted_const);
-      /*if (particles_phi[i]>5.9556 && particles_phi[i]<5.9558){
-	std::cout << "pt: " << subtracted_const.pt() << "  rap: " << subtracted_const.rap() << "  mass: " << subtracted_const.m() << std::endl;
-	}*/
     }
     ///
     /// get the remaining background proxies if requested:
@@ -474,7 +509,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     std::vector<fastjet::PseudoJet> subtracted_particles_using_scaled_charged_signal=this->do_subtraction(selected_particles,scaled_charged_signal); 
     std::vector<fastjet::PseudoJet> subtracted_particles_using_scaled_charged_all=this->do_subtraction(subtracted_particles_using_scaled_charged_signal,scaled_charged_background,remaining_charged_background);  // remaining neutral background particles
     std::vector<fastjet::PseudoJet> scaled_charged_background_used_for_subtraction=this->do_subtraction(scaled_charged_background,*remaining_charged_background); 
-    _bge_rho= new fastjet::GridMedianBackgroundEstimator(max_eta, 0.6);
+    _bge_rho= new fastjet::GridMedianBackgroundEstimator(max_eta, _grid_size_background_estimator);
     if (_do_mass_subtraction) this->set_common_bge_for_rho_and_rhom(true);
     _bge_rho->set_rescaling_class(rescaling);
     _bge_rho->set_particles(subtracted_particles_using_scaled_charged_all);
@@ -488,6 +523,13 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     delete _bge_rho;
     return subtracted_particles;
   }
+
+
+
+  void ConstituentSubtractor::set_grid_size_background_estimator(double const &grid_size_background_estimator){
+    _grid_size_background_estimator=grid_size_background_estimator;
+  }
+
 
 
 
@@ -620,22 +662,22 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     int nIterations=log(size)/log(2)+2;
     unsigned int lowerBound=0;
     unsigned int upperBound=size-1;
-    if (value<vec[0]) return 0;
-    if (value>vec[size-1]) return size-1;
-    for (int i=0;i<nIterations;++i){
-      //      std::cout << i << "  lowerBound: " << lowerBound << std::endl;
-      unsigned int test=(upperBound+lowerBound)/2;
-      if (value>vec[test]){
-	if (value<vec[test+1]) return test+1;
-	lowerBound=test;
+    if (value<=vec[0]) return 0;
+    if (value>vec[size-1]) return size; // if the value is larger than the maximal possible rapidity, than setting min to size - then also max is set to size, and nothing will be run in the loop
+      for (int i=0;i<nIterations;++i){
+	unsigned int test=(upperBound+lowerBound)/2;
+	if (value>vec[test]){
+	  if (value<=vec[test+1]) return test+1;
+	  lowerBound=test;
+	}
+	else{
+	  if (value>vec[test-1]) return test;
+	  upperBound=test;
+	}
       }
-      else{
-	if (value>vec[test-1]) return test;
-	upperBound=test;
-      }
-    }
     return lowerBound;
   }
+
 
   unsigned int ConstituentSubtractor::_find_index_before(double const &value, std::vector<double> const &vec) const{
     int size=vec.size();
@@ -643,22 +685,22 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     int nIterations=log(size)/log(2)+1;
     unsigned int lowerBound=0;
     unsigned int upperBound=size-1;
-    if (value<vec[0]) return 1;  // it is higher by one to account for the "<" comparison in the for loop
-    if (value>vec[size-1]) return size;  // it is higher by one to account for the "<" comparison in the for loop
+    if (value<vec[0]) return 0;  // if the value is lower than the minimal possible rapidity, than setting max to 0 - then also min is set to 0, and nothing will be run in the loop 
+    if (value>=vec[size-1]) return size;  // it is higher by one to account for the "<" comparison in the for loop
     for (int i=0;i<nIterations;++i){
       unsigned int test=(upperBound+lowerBound)/2;
-      if (value>vec[test]){
+      if (value>=vec[test]){
 	if (value<vec[test+1]) return test+1;  // it is higher by one to account for the "<" comparison in the for loop
 	lowerBound=test;
       }
       else{
-	if (value>vec[test-1]) return test;  // it is higher by one to account for the "<" comparison in the for loop
+	if (value>=vec[test-1]) return test;  // it is higher by one to account for the "<" comparison in the for loop
 	upperBound=test;
       }
     }
     return upperBound+1;
   }
-
+  
 
 
 
@@ -679,6 +721,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       _ghosts_rapidities.push_back(rapidity);
       for (int iPhi=0;iPhi<_n_ghosts_phi;++iPhi){
 	ghost.reset_momentum_PtYPhiM(1,rapidity,_grid_size_phi*(iPhi+0.5),1e-200);
+	if (_selector){
+	  if (!_selector->pass(ghost)) continue;
+	} 
 	_ghosts.push_back(ghost);
 	_ghosts_area.push_back(used_ghost_area);
       }
@@ -695,6 +740,12 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   std::vector<double>  ConstituentSubtractor::get_ghosts_area(){
     return _ghosts_area;
   }
+
+
+  void ConstituentSubtractor::set_selector(fastjet::Selector* selector){
+    _selector=selector;
+  }
+
 
 } // namespace contrib
 
