@@ -1,3 +1,24 @@
+2018-06-12  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
+
+	* VERSION:
+	- Set version number to 1.2.8
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Added new function: clean_ghosts. Now when setting new selector, the current ghosts are removed - then when doing subtraction, new ghosts are constructed.
+	- Updated sequential CS:
+		- Added possibility to perform CS procedure any  number of times (previously only twice). Now, the maximal distance and alphas should be specified as vectors using function "set_sequential_parameters"
+		- Added possibility to remove the unsubtracted ghosts (proxies) from the previous CS procedure for the next application of CS procedure
+
+
+	* example_whole_event_sequential.cc
+	* example_whole_event_sequential.ref
+	* Makefile
+	- Added example for the sequential CS
+
+
+
+
 2018-05-04  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:

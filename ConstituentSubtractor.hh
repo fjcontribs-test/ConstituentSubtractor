@@ -70,8 +70,6 @@ namespace contrib{
    
     ///
     /// default ctor
-    //    ConstituentSubtractor() : 
-    //     _bge_rho(0), _bge_rhom(0), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _do_mass_subtraction(false), _distance(deltaR), _alpha(0), _polarAngleExp(0), _max_distance(-1), _max_distance_sequential(-1), _remove_zero_pt_and_mtMinusPt_particles(true), _remove_all_zero_pt_particles(false), _use_max_distance(false), _ghost_area(0.01), _grid_size_phi(-1), _grid_size_rap(-1), _ghosts_constructed(false), _ghosts_rapidity_sorted(false), _n_ghosts_phi(-1), _max_eta(0), _ghosts(0), _ghosts_area(0), _ghosts_rapidities(0), _grid_size_background_estimator(0.5), _selector(0){}
     ConstituentSubtractor();
 
     ///
@@ -110,12 +108,12 @@ namespace contrib{
     ///
     /// set the grid size (not area) for the background estimation with GridMedianBackgroundEstimator  when using charged info
     void set_grid_size_background_estimator(double const &grid_size_background_estimator);
-
+    
 
     ///
-    /// do the subtraction of the whole event in two steps: in the first step, arbitrary small max_distance is used (using function set_max_distance_sequential), and in the second step larger max_distance can be used (using function set_max_distance) to subtract the remaining background proxies.  The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.                                                                           
-    std::vector<fastjet::PseudoJet>  sequential_subtraction(std::vector<fastjet::PseudoJet> const &particles, double max_eta);
-        
+    /// do the subtraction of the whole event in several steps: In each step, CS procedure is done using the CS parameters specified in set_iterative_parameters. After each CS procedure, the remaining background is estimated and used for the next step. The background proxies which were not used are dropped. The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.                                                                           
+    std::vector<fastjet::PseudoJet> sequential_subtraction(std::vector<fastjet::PseudoJet> const &particles, double const &max_eta);
+
     ///
     /// Set the pointer to a background estimator for rho and optionally a pointer to a background estimator for rho_m.  If the latter is not supplied, rho_m is assumed to always be zero (this behaviour can be changed by calling use_common_bge_for_rho_and_rhom).
     void set_background_estimator(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom=0);
@@ -153,6 +151,11 @@ namespace contrib{
     void set_polarAngleExp(double polarAngleExp);
     
     ///
+    /// function to set the _remove_remaining_proxies_sequential member. If set to true, then the proxies with non-zero remaining pt are discarded in the sequential CS
+    void set_remove_remaining_proxies_sequential(bool remove_remaining_proxies_sequential);
+
+
+    ///
     /// function to change the parameter ghost_area
     void set_ghost_area(double ghost_area);
 
@@ -168,10 +171,6 @@ namespace contrib{
     /// function to change the free parameter max_distance. It is the same as the set_max_distance function. It is added back for backward-comptibility (since it was replaced in ConstituentSubtractor version 1.1.3 with function set_max_distance). It should be not used.
     void set_max_standardDeltaR(double max_distance);
     
-    ///
-    /// function to change the free parameter max_distance_sequential for sequantial subtraction. This is the smaller maximal deltaR distance used in the first subtraction. 
-    void set_max_distance_sequential(double max_distance_sequential);
-
     ///    
     /// function to return the maximal deltaR distance used in the subtraction
     double get_max_distance();
@@ -201,10 +200,14 @@ namespace contrib{
     /// Set selector - this allows to perform Constituent Subtraction in certain phase space when using the whole event correction. Only ghosts which pass the selector are used in the correction. No selection is done on particles (i.e. the user needs to perform the selection before applying ConstituentSubtractor if he/she wishes). The default behaviour is to not use any selector. The user should remember that the max_eta restriction is applied in any case, e.g. when using the function "subtract_event(particles,max_eta)", then ghosts are distributed to maximal eta max_eta and particles outside this region are discarded.
     void set_selector(fastjet::Selector* selector);
 
+    ///
+    /// Set maximal distance and alpha parameters for the sequential CS
+    void set_sequential_parameters(std::vector<double> const &max_distances_sequential, std::vector<double> const &alphas_sequential);
 
 
   protected:
     std::vector<fastjet::PseudoJet> get_background_proxies_from_ghosts(std::vector<fastjet::PseudoJet> const &ghosts,std::vector<double> const &ghosts_area) const;
+    void clear_ghosts();
     
     /// helper functions to find the minimal and maximal indeces for the vector of particles - useful to make the CS procedure faster
     unsigned int _find_index_after(double const &value, std::vector<double> const &vec) const;
@@ -218,7 +221,8 @@ namespace contrib{
     double _alpha;
     double _polarAngleExp;
     double _max_distance;
-    double _max_distance_sequential;
+    std::vector<double> _max_distances_sequential;
+    std::vector<double> _alphas_sequential;
     bool _remove_zero_pt_and_mtMinusPt_particles;
     bool _remove_all_zero_pt_particles;
     bool _use_max_distance;
@@ -227,6 +231,7 @@ namespace contrib{
     double _grid_size_rap;
     bool _ghosts_constructed;
     bool _ghosts_rapidity_sorted;
+    bool _remove_remaining_proxies_sequential;
     int _n_ghosts_phi;
     double _max_eta;
     std::vector<fastjet::PseudoJet> _ghosts;
