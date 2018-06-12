@@ -1,3 +1,21 @@
+2018/06/12: release of version 1.2.8:
+	    - Now removing all ghosts when setting new selector
+	    - Updated sequential CS - possibility to do more iterations than 2 and possibility to remove ghosts which were not used.
+
+2018/05/04: release of version 1.2.7:
+	    - Added possibility to correct only certain phase space defined by an input fastjet::Selector
+	    - Added possibility to change the grid size for background estimation when using function subtract_event_using_charged_info
+	    - Update example for whole event correction.
+
+
+2018/05/03: release of version 1.2.6:
+	    - Updated examples to be more clear.
+
+
+2018/04/11: release of version 1.2.5:
+	    - Fixed bug causing seg fault in ATLAS.
+
+
 2017/12/18: release of version 1.2.4:
 	    - Added back the test example_whole_event_using_charged_info. The problem with this test was fixed by printing all the output particles (also with zero pt and zeo mtMinusPt values).
 

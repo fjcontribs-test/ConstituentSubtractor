@@ -25,6 +25,11 @@
 //----------------------------------------------------------------------
 
 
+#include "fastjet/Selector.hh"
+#include "fastjet/tools/GridMedianBackgroundEstimator.hh"
+#include "fastjet/ClusterSequence.hh"
+#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh                                     
+
 #include "functions.hh"
 
 
@@ -36,15 +41,20 @@ int main(){
   // set up before event loop:
   contrib::ConstituentSubtractor subtractor; // no need to provide background estimator in this case
   subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There  are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta  
-  subtractor.set_max_distance(1); // free parameter for the maximal allowed distance between particle i and ghost k
-  subtractor.set_alpha(2);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
+  subtractor.set_max_distance(0.3); // free parameter for the maximal allowed distance between particle i and ghost k
+  subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
-  subtractor.set_do_mass_subtraction(true);   // specify if also the mass term sqrt(pT^2+m^2)-pT should be corrected or not 
+  subtractor.set_do_mass_subtraction(true);   // specify if also the mass term sqrt(pT^2+m^2)-pT should be corrected or not. It is necessary to specify it like this because the function set_common_bge_for_rho_and_rhom cannot be used in this case.
   double CBS=1.0;  // choose the scale for scaling the background charged particles
   double CSS=1.0;  // choose the scale for scaling the signal charged particles
   subtractor.set_remove_zero_pt_and_mtMinusPt_particles(false); // set to false if you want to have also the zero pt and mtMinuspt particles in the output. Set to true, if not. The choice has no effect on the performance. By deafult, these particles are removed - this is the recommended way since then the output contains much less particles, and therefore the next step (e.g. clustering) is faster. In this example, it is set to false to make sure that this test is successful on all systems (mac, linux).
+  subtractor.set_grid_size_background_estimator(0.6); // set the grid size (not area) for the background estimation with GridMedianBackgroundEstimation which is used within CS correction using charged info 
+  cout << subtractor.description() << endl;
 
-  // event loop
+
+
+  // EVENT LOOP
+
   // read in input particles
   vector<PseudoJet> hard_event, full_event;
   vector<PseudoJet> *hard_event_charged=new vector<PseudoJet>;
@@ -52,14 +62,14 @@ int main(){
 
   read_event(hard_event, full_event, hard_event_charged, background_event_charged);
 
-  double maxEta=4;  // specify the maximal rapidity for the particles used in the subtraction
-  double maxEta_jet=3; // the maximal rapidity for selected jets
+  double max_eta=4;  // specify the maximal pseudorapidity for the particles used in the subtraction
+  double max_eta_jet=3; // the maximal pseudorapidity for selected jets
 
   // keep the particles up to 4 units in rapidity
-  hard_event = SelectorAbsEtaMax(maxEta)(hard_event);
-  full_event = SelectorAbsEtaMax(maxEta)(full_event);
-  *hard_event_charged = SelectorAbsEtaMax(maxEta)(*hard_event_charged);
-  *background_event_charged = SelectorAbsEtaMax(maxEta)(*background_event_charged);
+  hard_event = SelectorAbsEtaMax(max_eta)(hard_event);
+  full_event = SelectorAbsEtaMax(max_eta)(full_event);
+  *hard_event_charged = SelectorAbsEtaMax(max_eta)(*hard_event_charged);
+  *background_event_charged = SelectorAbsEtaMax(max_eta)(*background_event_charged);
 
   cout << "# read an event with " << hard_event.size() << " signal particles, " << full_event.size() - hard_event.size() << " background particles, " << hard_event_charged->size() << " signal charged particles, and " << background_event_charged->size() << " background charged particles" << " with pseudo-rapidity |eta|<4" << endl;
 
@@ -67,25 +77,16 @@ int main(){
   // do the clustering with ghosts and get the jets
   //----------------------------------------------------------
   JetDefinition jet_def(antikt_algorithm, 0.7);
-  AreaDefinition area_def(active_area_explicit_ghosts,GhostedAreaSpec(maxEta,1)); // the area definiton is used only for the jet backgroud estimator. It is not important for the ConstituentSubtractor when subtracting the whole event - this is not true when subtracting the individual jets
+  Selector sel_jets = SelectorNHardest(3) * SelectorAbsEtaMax(max_eta_jet);
 
-  ClusterSequenceArea clust_seq_hard(hard_event, jet_def, area_def);
-  ClusterSequenceArea clust_seq_full(full_event, jet_def, area_def);
-
-  Selector sel_jets = SelectorNHardest(3) * SelectorAbsRapMax(maxEta_jet);
-
+  ClusterSequence clust_seq_hard(hard_event, jet_def);
+  ClusterSequence clust_seq_full(full_event, jet_def);
   vector<PseudoJet> hard_jets = sel_jets(clust_seq_hard.inclusive_jets());
   vector<PseudoJet> full_jets = sel_jets(clust_seq_full.inclusive_jets());
 
- // create what we need for the background estimation
-  //----------------------------------------------------------
-  JetDefinition jet_def_for_rho(kt_algorithm, 0.4);
-  Selector rho_range =  SelectorAbsEtaMax(maxEta-0.4);
-  //  ClusterSequenceArea clust_seq_rho(full_event, jet_def, area_def);  
+  // correction of the whole event using charged info
+  vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,max_eta);
 
-  cout << subtractor.description() << endl;
-
-  vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,maxEta);
   ios::fmtflags f( cout.flags() );
   cout << setprecision(7) << fixed;
   cout << endl << "Corrected particles in the whole event:" << endl;
@@ -99,7 +100,7 @@ int main(){
   cout << endl;
 
 
-  ClusterSequenceArea clust_seq_corr(corrected_event, jet_def, area_def);
+  ClusterSequence clust_seq_corr(corrected_event, jet_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
   // shape variables:
