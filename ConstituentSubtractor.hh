@@ -85,6 +85,10 @@ namespace contrib{
     virtual ~ConstituentSubtractor(){}
     
     ///
+    /// initialization. use it before event loop.
+    virtual void initialize();
+    
+    ///
     /// a description of what this class does
     virtual std::string description() const;
     
@@ -94,25 +98,28 @@ namespace contrib{
     
     ///
     /// do the constituent subtraction for the input particles using the provided background proxies. The output is a vector with corrected particles - particles with zero corrected pt are removed. 
-    std::vector<fastjet::PseudoJet>  do_subtraction(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const &backgroundProxies,std::vector<fastjet::PseudoJet> *remaining_backgroundProxies=0) const;
+    std::vector<fastjet::PseudoJet> do_subtraction(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const &backgroundProxies,std::vector<fastjet::PseudoJet> *remaining_backgroundProxies=0) const;
     
+
+    ///
+    /// this version should be not used. Use the version below.
+    virtual std::vector<fastjet::PseudoJet> subtract_event(std::vector<fastjet::PseudoJet> const &particles, double max_eta);
+
     ///
     /// do the subtraction of the whole event - more user-friendly approach. The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned. The ghosts are added automatically inside this function up to max_eta.
-    std::vector<fastjet::PseudoJet>  subtract_event(std::vector<fastjet::PseudoJet> const &particles, double max_eta);
+    virtual std::vector<fastjet::PseudoJet> subtract_event(std::vector<fastjet::PseudoJet> const &particles);
     
     ///
     /// do the subtraction of the whole event using the tracking information for charged particles, i.e. the 4-momenta of charged particles from signal vertex, and 4-momenta of charged particles from background. The user can set the scaling of charged particles from background and signal using parameters charged_background_scale (CBS) and charged_signal_scale (CSS). These scales are useful if one assumes correlation between charged and neutral particles or in case the inputs from calorimeter are miscalibrated wrt tracks. In case CBS=CSS=0, the input charged particles are not used. In case CBS=CSS=1, the input charged particles are not scaled. Recommending to try several combinations for CBS and CSS from range [0.8, 1.5]. It is no more necessary to provide background estimator. The GridMedianBackgroundEstimator is used - probably more flexibility will be added in the future. The rescaling function for background estimator can be also provided - the rescaling function will be used for the event after subtracting charged scaled particles.  The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.
-    std::vector<fastjet::PseudoJet>  subtract_event_using_charged_info(std::vector<fastjet::PseudoJet> const &particles, double charged_background_scale, std::vector<fastjet::PseudoJet> const &charged_background, double charged_signal_scale, std::vector<fastjet::PseudoJet> const &charged_signal, double max_eta, fastjet::FunctionOfPseudoJet<double> *rescaling=0);
+    std::vector<fastjet::PseudoJet> subtract_event_using_charged_info(std::vector<fastjet::PseudoJet> const &particles, double charged_background_scale, std::vector<fastjet::PseudoJet> const &charged_background, double charged_signal_scale, std::vector<fastjet::PseudoJet> const &charged_signal, double max_eta);
+
     
+    void set_rescaling(fastjet::FunctionOfPseudoJet<double> *rescaling);
 
     ///
     /// set the grid size (not area) for the background estimation with GridMedianBackgroundEstimator  when using charged info
     void set_grid_size_background_estimator(double const &grid_size_background_estimator);
     
-
-    ///
-    /// do the subtraction of the whole event in several steps: In each step, CS procedure is done using the CS parameters specified in set_iterative_parameters. After each CS procedure, the remaining background is estimated and used for the next step. The background proxies which were not used are dropped. The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.                                                                           
-    std::vector<fastjet::PseudoJet> sequential_subtraction(std::vector<fastjet::PseudoJet> const &particles, double const &max_eta);
 
     ///
     /// Set the pointer to a background estimator for rho and optionally a pointer to a background estimator for rho_m.  If the latter is not supplied, rho_m is assumed to always be zero (this behaviour can be changed by calling use_common_bge_for_rho_and_rhom).
@@ -150,10 +157,6 @@ namespace contrib{
     /// function to change the parameter polarAngleExp
     void set_polarAngleExp(double polarAngleExp);
     
-    ///
-    /// function to set the _remove_remaining_proxies_sequential member. If set to true, then the proxies with non-zero remaining pt are discarded in the sequential CS
-    void set_remove_remaining_proxies_sequential(bool remove_remaining_proxies_sequential);
-
 
     ///
     /// function to change the parameter ghost_area
@@ -192,6 +195,10 @@ namespace contrib{
     std::vector<fastjet::PseudoJet>  get_ghosts();
 
     ///
+    /// Function to set the maximal eta value for subraction
+    void set_max_eta(double max_eta);
+
+    ///
     /// Function to return vector of areas associated to ghosts
     std::vector<double>  get_ghosts_area();
 
@@ -199,10 +206,6 @@ namespace contrib{
     ///
     /// Set selector - this allows to perform Constituent Subtraction in certain phase space when using the whole event correction. Only ghosts which pass the selector are used in the correction. No selection is done on particles (i.e. the user needs to perform the selection before applying ConstituentSubtractor if he/she wishes). The default behaviour is to not use any selector. The user should remember that the max_eta restriction is applied in any case, e.g. when using the function "subtract_event(particles,max_eta)", then ghosts are distributed to maximal eta max_eta and particles outside this region are discarded.
     void set_selector(fastjet::Selector* selector);
-
-    ///
-    /// Set maximal distance and alpha parameters for the sequential CS
-    void set_sequential_parameters(std::vector<double> const &max_distances_sequential, std::vector<double> const &alphas_sequential);
 
 
   protected:
@@ -221,8 +224,6 @@ namespace contrib{
     double _alpha;
     double _polarAngleExp;
     double _max_distance;
-    std::vector<double> _max_distances_sequential;
-    std::vector<double> _alphas_sequential;
     bool _remove_zero_pt_and_mtMinusPt_particles;
     bool _remove_all_zero_pt_particles;
     bool _use_max_distance;
@@ -231,7 +232,6 @@ namespace contrib{
     double _grid_size_rap;
     bool _ghosts_constructed;
     bool _ghosts_rapidity_sorted;
-    bool _remove_remaining_proxies_sequential;
     int _n_ghosts_phi;
     double _max_eta;
     std::vector<fastjet::PseudoJet> _ghosts;
@@ -239,6 +239,7 @@ namespace contrib{
     std::vector<double> _ghosts_rapidities; // used for uniform grid
     double _grid_size_background_estimator;
     fastjet::Selector *_selector;
+    fastjet::FunctionOfPseudoJet<double> *_rescaling;
     static LimitedWarning _warning_unused_rhom;
   };
   

@@ -1,3 +1,31 @@
+2018-06-25  Peter Berta  <peter.berta@cern.ch>
+
+	* VERSION:
+	- Set version number to 1.3.0
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Removed the functions related to the so-called "sequential" correction (renamed and put it in IterativeConstituentSubtractor.hh/.cc)
+	- Added function with name "initialize" and "set_max_eta" which should be used for the whole event correction, see example example_whole_event.cc
+
+	* example_whole_event.cc
+	- Updated usage of the whole event correction. The users are encouraged to update to this new usage. So far the old and new usage have the same behaviour.
+
+	* example_whole_event_sequential.cc
+	* example_whole_event_sequential.ref
+	- Removed.
+
+	* IterativeConstituentSubtractor.cc
+	* IterativeConstituentSubtractor.hh
+	* example_whole_event_iterative.cc
+	* example_whole_event_iterative.ref
+	- New files
+
+	* Makefile
+	- Added the compilation of the two new files and updated name for the example
+
+	
+	
 2018-06-12  Peter Berta  <berta@ipnp.troja.mff.cuni.cz>
 
 	* VERSION:
