@@ -1,10 +1,9 @@
-// $Id: example_whole_event.cc 1118 2018-05-04 14:17:50Z berta $
 //
 //----------------------------------------------------------------------
 // Example on how to do pileup correction on the whole event
 //
 // run it with
-//  ./example_whole_event < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
+//  ./example_whole_event_iterative < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
 //----------------------------------------------------------------------
 //
 //----------------------------------------------------------------------
@@ -28,7 +27,7 @@
 #include "fastjet/ClusterSequence.hh"
 #include "fastjet/Selector.hh"
 #include "fastjet/tools/GridMedianBackgroundEstimator.hh"
-#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh                                                      
+#include "IterativeConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh                                                      
 
 #include "functions.hh"
 
@@ -38,28 +37,30 @@ using namespace fastjet;
 
 //----------------------------------------------------------------------
 int main(){
-  // set up before event loop:
-  contrib::ConstituentSubtractor subtractor;
+  // This should be set up before event loop:
+  double max_eta=4;  // specify the maximal pseudorapidity for the input particles. This is used for the background estimation and also for the IterativeConstituentSubtractor. The particles with eta>|max_eta| are discarded during the subtraction procedure and they are not returned.
+  double max_eta_jet=3; // the maximal pseudorapidity for selected jets. Not important for the subtraction.
+  contrib::IterativeConstituentSubtractor subtractor;
   subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta
   vector<double> max_distances;
   max_distances.push_back(0.1);
-  max_distances.push_back(0.15);
-  max_distances.push_back(0.15);
+  max_distances.push_back(0.2);
   vector<double> alphas;
   alphas.push_back(0);
   alphas.push_back(0);
-  alphas.push_back(1);
-  subtractor.set_sequential_parameters(max_distances,alphas); // in this example, 3 CS corrections will be performed: 1. correction with max_distance of 0.1 and alpha of 0, 2. correction with max_distance of 0.15 and alpha of 0, and 3. correction with max_distance of 0.15 and alpha of 1.
-  subtractor.set_remove_remaining_proxies_sequential(true);  // set to true if the ghosts (proxies) which were not used in the previous CS procedure should be removed for the next CS procedure
-  subtractor.set_ghost_area(0.004); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+  subtractor.set_parameters(max_distances,alphas); // in this example, 2 CS corrections will be performed: 1. correction with max_distance of 0.1 and alpha of 0, 2. correction with max_distance of 0.15 and alpha of 0. After the first correction, the scalar sum of pt from remaining ghosts is evaluated and redistributed uniformly accross the event.
+  subtractor.set_remove_remaining_proxies(true);  // set to true if the ghosts (proxies) which were not used in the previous CS procedure should be removed for the next CS procedure
+  subtractor.set_ghost_area(0.004); // parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+  subtractor.set_max_eta(max_eta); // parameter for maximal |eta| cut. It is pspecified above.
+  subtractor.initialize();  // this is new compared to previous usages of ConstituentSubtractor! It should be used after specifying all the parameters and before event loop.
 
-  // event loop
+
+
+  // in event loop
   // read in input particles
   vector<PseudoJet> hard_event, full_event;
   read_event(hard_event, full_event);
 
-  double max_eta=4;  // specify the maximal pseudorapidity for the particles used in the subtraction
-  double max_eta_jet=3; // the maximal pseudorapidity for selected jets
   hard_event = SelectorAbsEtaMax(max_eta)(hard_event);
   full_event = SelectorAbsEtaMax(max_eta)(full_event);
 
@@ -88,7 +89,7 @@ int main(){
   cout << subtractor.description() << endl;
 
   // the correction of the whole event with ConstituentSubtractor
-  vector<PseudoJet> corrected_event=subtractor.sequential_subtraction(full_event,max_eta);
+  vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event);  // Do not use max_eta parameter here!!! It makes nothing and this parameter will be removed from here.
 
   // clustering of the corrected event
   ClusterSequence clust_seq_corr(corrected_event, jet_def);
