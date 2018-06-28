@@ -47,16 +47,16 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _remove_zero_pt_and_mtMinusPt_particles=true;
     _remove_all_zero_pt_particles=false;
     _use_max_distance=false;
-    _remove_remaining_proxies_sequential=true;
     _ghost_area=0.01;
     _grid_size_phi=-1;
     _grid_size_rap=-1;
     _ghosts_constructed=false;
     _ghosts_rapidity_sorted=false;
     _n_ghosts_phi=-1;
-    _max_eta=0;
+    _max_eta=-1;
     _grid_size_background_estimator=0.5;
     _selector=0;
+    _rescaling=0;
   }
 
 
@@ -72,7 +72,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _ghost_area=0.01;
     _remove_zero_pt_and_mtMinusPt_particles=true;
     _remove_all_zero_pt_particles=false;
-    _max_eta=0;
+    _max_eta=-1;
     _ghosts_constructed=false;
     _ghosts_rapidity_sorted=false;
     _n_ghosts_phi=-1;
@@ -97,8 +97,14 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _ghosts_rapidity_sorted=false;
     _n_ghosts_phi=-1;
     _do_mass_subtraction=true;
-    _max_eta=0;
+    _max_eta=-1;
     _selector=0;
+  }
+
+
+  void ConstituentSubtractor::initialize(){
+    if (_max_eta<=0) throw Error("SequentialConstituentSubtractor::initialize() The value for eta cut was not set or it is negative. It needs to be set before using the function initialize");
+    this->construct_ghosts_uniformly(_max_eta);
   }
 
 
@@ -148,12 +154,20 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
   std::vector<fastjet::PseudoJet>  ConstituentSubtractor::subtract_event(std::vector<fastjet::PseudoJet> const &particles, double max_eta){
-    if (fabs(_max_eta/max_eta-1)>1e-5) _ghosts_constructed=false;
-    if (!_ghosts_constructed) this->construct_ghosts_uniformly(max_eta);
+    if (fabs(_max_eta/max_eta-1)>1e-5 && max_eta>0){
+      _ghosts_constructed=false;
+      _max_eta=max_eta;
+    }
+    if (!_ghosts_constructed) this->construct_ghosts_uniformly(_max_eta);
+    return subtract_event(particles);
+  }
+
+
+  std::vector<fastjet::PseudoJet>  ConstituentSubtractor::subtract_event(std::vector<fastjet::PseudoJet> const &particles){
     std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
     std::vector<fastjet::PseudoJet> selected_particles;
     for (unsigned int i=0;i<particles.size();++i){
-      if (fabs(particles[i].eta())<max_eta) selected_particles.push_back(particles[i]);
+      if (fabs(particles[i].eta())<_max_eta) selected_particles.push_back(particles[i]);
     }
     std::vector<fastjet::PseudoJet> subtracted_particles=this->do_subtraction(selected_particles,backgroundProxies);
     return subtracted_particles;
@@ -441,60 +455,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
 
-  std::vector<fastjet::PseudoJet> ConstituentSubtractor::sequential_subtraction(std::vector<fastjet::PseudoJet> const &particles, double const &max_eta){
-    if (fabs(_max_eta/max_eta-1)>1e-5) _ghosts_constructed=false;
-    if (!_ghosts_constructed) this->construct_ghosts_uniformly(max_eta);
-    bool original_value_of_ghosts_rapidity_sorted=_ghosts_rapidity_sorted;
-    std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
-    std::vector<fastjet::PseudoJet> subtracted_particles;
-    for (unsigned int iparticle=0;iparticle<particles.size();++iparticle){
-      if (fabs(particles[iparticle].eta())<max_eta) subtracted_particles.push_back(particles[iparticle]);
-    }
-    for (unsigned int iteration=0;iteration<_max_distances_sequential.size();++iteration){
-      this->set_max_distance(_max_distances_sequential[iteration]);
-      this->set_alpha(_alphas_sequential[iteration]);
-      std::vector<fastjet::PseudoJet> *remaining_backgroundProxies=0;
-      if (iteration!=_max_distances_sequential.size()-1) remaining_backgroundProxies=new std::vector<fastjet::PseudoJet>; // do not need to estimate the remaining background for the last iteration
-      subtracted_particles=this->do_subtraction(subtracted_particles,backgroundProxies,remaining_backgroundProxies);
-
-      if (iteration==_max_distances_sequential.size()-1){
-	continue; // do not need to estimate the remaining background for the last iteration
-      }
-
-      double background_pt=0,background_mt=0, remaining_background_pt=0,remaining_background_mt=0;
-      int backgroundProxies_original_size=backgroundProxies.size();
-      for (int i=backgroundProxies_original_size-1;i>=0;--i){
-	remaining_background_pt+=(remaining_backgroundProxies->at(i)).pt();
-	remaining_background_mt+=(remaining_backgroundProxies->at(i)).mt();
-	if (_remove_remaining_proxies_sequential && (remaining_backgroundProxies->at(i)).pt()>1e-10){
-	  backgroundProxies[i]=backgroundProxies[backgroundProxies.size()-1];
-	  backgroundProxies.pop_back();
-	}
-	else{
-	  background_pt+=backgroundProxies[i].pt();
-	  background_mt+=backgroundProxies[i].mt();
-	}
-      }
-      delete remaining_backgroundProxies;
-      if (_remove_remaining_proxies_sequential) _ghosts_rapidity_sorted=false; // After erasing some elements from vector backgroundProxies, we cannot use the speed optimization in do_subtraction function, therefore setting _ghosts_rapidity_sorted to false.
-      for (unsigned int i=0;i<backgroundProxies.size();++i){
-	double pt= backgroundProxies[i].pt()*remaining_background_pt/background_pt;
-	double mtMinusPt=0;
-	if (background_mt>background_pt+1e-20) mtMinusPt=(backgroundProxies[i].mt()-backgroundProxies[i].pt())*(remaining_background_mt-remaining_background_pt)/(background_mt-background_pt);
-	double mass=0;
-	if (mtMinusPt>1e-20) mass=sqrt(pow(mtMinusPt+pt,2)-pow(pt,2));
-	backgroundProxies[i].reset_momentum_PtYPhiM(pt,backgroundProxies[i].rap(),backgroundProxies[i].phi(),mass);
-      } 
-    }    
-    _ghosts_rapidity_sorted=original_value_of_ghosts_rapidity_sorted; // Setting _ghosts_rapidity_sorted to its original value
-
-    return subtracted_particles;
-  }
 
 
-
-
-  std::vector<fastjet::PseudoJet> ConstituentSubtractor::subtract_event_using_charged_info(std::vector<fastjet::PseudoJet> const &particles, double charged_background_scale, std::vector<fastjet::PseudoJet> const &charged_background, double charged_signal_scale, std::vector<fastjet::PseudoJet> const &charged_signal, double max_eta, fastjet::FunctionOfPseudoJet<double> *rescaling){
+  std::vector<fastjet::PseudoJet> ConstituentSubtractor::subtract_event_using_charged_info(std::vector<fastjet::PseudoJet> const &particles, double charged_background_scale, std::vector<fastjet::PseudoJet> const &charged_background, double charged_signal_scale, std::vector<fastjet::PseudoJet> const &charged_signal, double max_eta){
     if (fabs(_max_eta/max_eta-1)>1e-5) _ghosts_constructed=false;
     if (!_ghosts_constructed) this->construct_ghosts_uniformly(max_eta);
     _ghosts_rapidity_sorted=false;  // no speed optimization implemented for this function yet
@@ -525,7 +488,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     std::vector<fastjet::PseudoJet> scaled_charged_background_used_for_subtraction=this->do_subtraction(scaled_charged_background,*remaining_charged_background); 
     _bge_rho= new fastjet::GridMedianBackgroundEstimator(max_eta, _grid_size_background_estimator);
     if (_do_mass_subtraction) this->set_common_bge_for_rho_and_rhom(true);
-    _bge_rho->set_rescaling_class(rescaling);
+    _bge_rho->set_rescaling_class(_rescaling);
     _bge_rho->set_particles(subtracted_particles_using_scaled_charged_all);
 
     std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
@@ -623,14 +586,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   }
 
 
-  void ConstituentSubtractor::set_sequential_parameters(std::vector<double> const &max_distances_sequential, std::vector<double> const &alphas_sequential){
-    if (max_distances_sequential.size()!= alphas_sequential.size()) throw Error("ConstituentSubtractor::set_sequential_parameters(): the provided vectors have different size. They should have the same size.");
-    if (max_distances_sequential.size()==0 || alphas_sequential.size()==0) throw Error("ConstituentSubtractor::set_sequential_parameters(): One of the provided vectors is empty. They should be not empty.");
-    _max_distances_sequential=max_distances_sequential;
-    _alphas_sequential=alphas_sequential;
-    _use_max_distance=true;
-  }
-
 
   void ConstituentSubtractor::set_max_standardDeltaR(double max_distance){
     this->set_max_distance(max_distance);
@@ -647,10 +602,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _alpha=alpha;
   }
 
-  void ConstituentSubtractor::set_remove_remaining_proxies_sequential(bool remove_remaining_proxies_sequential){
-    _remove_remaining_proxies_sequential=remove_remaining_proxies_sequential;
-  }
-
   void ConstituentSubtractor::set_polarAngleExp(double polarAngleExp){
     _polarAngleExp=polarAngleExp;
   }
@@ -659,6 +610,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   void ConstituentSubtractor::set_ghost_area(double ghost_area){
     _ghost_area=ghost_area;
     this->clear_ghosts();
+  }
+
+
+  void ConstituentSubtractor::set_max_eta(double max_eta){
+    _max_eta=max_eta;
   }
 
 
@@ -778,6 +734,10 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   void ConstituentSubtractor::set_selector(fastjet::Selector* selector){
     _selector=selector;
     this->clear_ghosts();
+  }
+
+  void ConstituentSubtractor::set_rescaling(fastjet::FunctionOfPseudoJet<double> *rescaling){
+    _rescaling=rescaling;
   }
 
 
