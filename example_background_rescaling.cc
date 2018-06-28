@@ -27,7 +27,7 @@
 #include "fastjet/Selector.hh"
 #include "fastjet/tools/GridMedianBackgroundEstimator.hh"
 #include "fastjet/ClusterSequence.hh"
-#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh
+#include "IterativeConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/IterativeConstituentSubtractor.hh
 #include "RescalingClasses.hh" // In external code, this should be fastjet/contrib/RescalingClasses.hh
  
 
@@ -42,6 +42,9 @@ using namespace fastjet;
 
 //----------------------------------------------------------------------
 int main(){
+  /// first several examples for rescaling classes are listed. Then the non-commented example is used with the Iterative CS.
+
+
   ///**** rescaling in heavy ion events using rapidity dependence from TH1 histogram: ****
   /// Set the five parameters for rescaling using function
   /// BackgroundRescalingYFromRootPhi(double v2, double v3, double v4, double psi, T* hist);
@@ -136,22 +139,36 @@ int main(){
 
 
 
+  // This should be set up before event loop:                                                                                                                        
+  double max_eta=4;   // specify the maximal pseudorapidity for the input particles. It is used for the subtraction. Particles with eta>|max_eta| are removed and not used during the subtraction (they are not returned). The same parameter should be used for the GridMedianBackgroundEstimator as it is demonstrated in this example. If JetMedianBackgroundEstimator is used, then lower parameter should be used  (to avoid including particles outside this range).                                     
+  double max_eta_jet=3; // the maximal pseudorapidity for selected jets. Not important for the subtraction.
+  contrib::IterativeConstituentSubtractor subtractor;
+  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta
+  vector<double> max_distances;
+  max_distances.push_back(0.1);
+  max_distances.push_back(0.2);
+  vector<double> alphas;
+  alphas.push_back(0);
+  alphas.push_back(0);
+  subtractor.set_parameters(max_distances,alphas); // in this example, 2 CS corrections will be performed: 1. correction with max_distance of 0.1 and alpha of 0, 2. correction with max_distance of 0.15 and alpha of 0. After the first correction, the scalar sum of pt from remaining ghosts is evaluated and redistributed uniformly accross the event.
+  subtractor.set_remove_remaining_proxies(true);  // set to true if the ghosts (proxies) which were not used in the previous CS procedure should be removed for the next CS procedure
+  subtractor.set_ghost_area(0.004); // parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+  subtractor.set_max_eta(max_eta); // parameter for maximal |eta| cut. It is pspecified above.
 
-  // set up before event loop:
-  contrib::ConstituentSubtractor subtractor;
-  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta 
-  subtractor.set_max_distance(1); // free parameter for the maximal allowed distance between particle i and ghost k
-  subtractor.set_alpha(2);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
-  subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+  // example selector for ConstituentSubtractor:                                                                                                                     
+  Selector sel_CS_correction = SelectorPhiRange(0,3) * SelectorEtaMin(-1.5) * SelectorEtaMax(0);
+  // subtractor.set_selector(&sel_CS_correction);           // uncomment in case you want to use selector. Only ghosts fulfilling this selector will be constructed. No selection on input particles is done. The selection on input particles is the responsibility of the user. However, the maximal eta cut (specified with "set_max_eta" function) is done always for both, ghosts and input particles.
+
+  subtractor.initialize();  // this is new compared to previous usages of ConstituentSubtractor! It should be used after specifying all the parameters and before event loop.
 
 
-  // event loop
+
+
+
+  // in event loop
   // read in input particles
   vector<PseudoJet> hard_event, full_event;
   read_event(hard_event, full_event);
-
-  double max_eta=4;  // specify the maximal pseudorapidity for the particles used in the subtraction
-  double max_eta_jet=3; // the maximal pseudorapidity for selected jets
 
   // keep the particles up to 4 units in rapidity
   hard_event = SelectorAbsEtaMax(max_eta)(hard_event);
@@ -180,11 +197,13 @@ int main(){
 
   // this sets the same background estimator to be used for deltaMass density, rho_m, as for pt density, rho:
   subtractor.set_common_bge_for_rho_and_rhom(true); // for massless input particles it does not make any difference (rho_m is always zero)
+
+  // print info (optional)
   cout << subtractor.description() << endl;
 
 
   // correction of the whole event with ConstituentSubtractor
-  vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event,max_eta);
+  vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event);
 
   ClusterSequence clust_seq_corr(corrected_event, jet_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());

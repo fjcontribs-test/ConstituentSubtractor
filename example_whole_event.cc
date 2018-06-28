@@ -28,7 +28,7 @@
 #include "fastjet/ClusterSequence.hh"
 #include "fastjet/Selector.hh"
 #include "fastjet/tools/GridMedianBackgroundEstimator.hh"
-#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh                                                      
+#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh 
 
 #include "functions.hh"
 
@@ -39,19 +39,21 @@ using namespace fastjet;
 //----------------------------------------------------------------------
 int main(){
   // set up before event loop:
-  double max_eta=4;  // specify the maximal pseudorapidity for the input particles. It is used for the subtraction. Particles with eta>|max_eta| are removed and not used during the subtraction (they are not returned). The same cut should be used for the background estimator as it is demonstrated in this example.
-  double max_eta_jet=3; // the maximal pseudorapidity for selected jets. Not important for the subtraction.
+  double max_eta=4; // specify the maximal pseudorapidity for the input particles. It is used for the subtraction. Particles with eta>|max_eta| are removed and not used during the subtraction (they are not returned). The same parameter should be used for the GridMedianBackgroundEstimator as it is demonstrated in this example. If JetMedianBackgroundEstimator is used, then lower parameter should be used  (to avoid including particles outside this range). 
+  double max_eta_jet=3; // the maximal pseudorapidity for selected jets. Not used for the subtraction - just for the final output jets.
   contrib::ConstituentSubtractor subtractor;
   subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta
   subtractor.set_max_distance(0.3); // free parameter for the maximal allowed distance between particle i and ghost k
   subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
   subtractor.set_max_eta(max_eta); // parameter for the maximal eta cut
-  subtractor.initialize();
 
   // example selector for ConstituentSubtractor:
   Selector sel_CS_correction = SelectorPhiRange(0,3) * SelectorEtaMin(-1.5) * SelectorEtaMax(0);
-  //subtractor.set_selector(&sel_CS_correction); // uncomment in case you want to use selector
+  // subtractor.set_selector(&sel_CS_correction);             // uncomment in case you want to use selector. Only ghosts fulfilling this selector will be constructed. No selection on input particles is done. The selection on input particles is the responsibility of the user. However, the maximal eta cut (specified with "set_max_eta" function) is done always for both, ghosts and input particles.
+
+  subtractor.initialize();
+
 
 
   // in event loop:
