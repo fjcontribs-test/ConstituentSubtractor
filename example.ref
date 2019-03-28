@@ -1,7 +1,7 @@
 # 20 pileup events on top of the hard event
 # read an event with 207 signal particles and 1783 background particles with rapidity |y|<4
 #--------------------------------------------------------------------------
-#                         FastJet release 3.1.3
+#                         FastJet release 3.3.1
 #                 M. Cacciari, G.P. Salam and G. Soyez                  
 #     A software package for jet finding and analysis at colliders      
 #                           http://fastjet.fr                           
@@ -13,8 +13,9 @@
 # It uses T. Chan's closest pair algorithm, S. Fortune's Voronoi code
 # and 3rd party plugin jet algorithms. See COPYING file for details.
 #--------------------------------------------------------------------------
-ConstituentSubtractor using [JetMedianBackgroundEstimator, using Longitudinally invariant kt algorithm with R = 0.4 and E scheme recombination with Active area (explicit ghosts) with ghosts of area 0.00997331 (had requested 0.01), placed up to y = 4, scattered wrt to perfect grid by (rel) 1, mean_ghost_pt = 1e-100, rel pt_scatter =  0.1, n repetitions of ghost distributions =  1 and selecting jets with |rap| <= 3] to estimate the background
-perform mass subtraction: 1
+fastjet::ConstituentSubtractor setting: Using [JetMedianBackgroundEstimator, using Longitudinally invariant kt algorithm with R = 0.4 and E scheme recombination with Active area (explicit ghosts) with ghosts of area 0.00997331 (had requested 0.01), placed up to y = 4, scattered wrt to perfect grid by (rel) 1, mean_ghost_pt = 1e-100, rel pt_scatter =  0.1, n repetitions of ghost distributions =  1 and selecting jets with |rap| <= 3] to estimate the background
+fastjet::ConstituentSubtractor setting: The mass part (delta_m) will be also corrected.
+fastjet::ConstituentSubtractor setting: The information about nearby hard proxies will not be used.
 
 # original hard jets
 pt = 144.5, rap = 0.6689, mass = 19.34, width = 0.06909

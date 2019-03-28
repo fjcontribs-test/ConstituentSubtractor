@@ -36,6 +36,7 @@ namespace contrib{
     _rhom_from_bge_rhom=false;
     _externally_supplied_rho_rhom=false;
     _do_mass_subtraction=false;
+    _masses_to_zero=true;
     _distance=deltaR;
     _alpha=0;
     _polarAngleExp=0;
@@ -53,12 +54,14 @@ namespace contrib{
     _max_eta=-1;
     _selector=0;
     _rescaling=0;
+    _use_nearby_hard_iterative=false;
   }
 
 
   void IterativeConstituentSubtractor::initialize(){
     if (_max_eta<=0) throw Error("IterativeConstituentSubtractor::initialize() The value for eta cut was not set or it is negative. It needs to be set before using the function initialize");
     if (_max_distances.size()==0) throw Error("IterativeConstituentSubtractor::initialize(): The vector for max_distances is empty. It should be specified before using the function initialize.");
+    if (_masses_to_zero && _do_mass_subtraction) throw Error("ConstituentSubtractor::initialize: It is specified to do mass subtraction and also to keep the masses at zero. Something is wrong.");
     this->construct_ghosts_uniformly(_max_eta);
   }
 
@@ -72,8 +75,14 @@ namespace contrib{
 
 
 
-  std::vector<fastjet::PseudoJet> IterativeConstituentSubtractor::subtract_event(std::vector<fastjet::PseudoJet> const &particles){
+  std::vector<fastjet::PseudoJet> IterativeConstituentSubtractor::subtract_event(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const *hard_proxies){
     bool original_value_of_ghosts_rapidity_sorted=_ghosts_rapidity_sorted;
+    if (_use_nearby_hard_iterative){
+      if (hard_proxies) _hard_proxies=hard_proxies;
+      else throw Error("IterativeConstituentSubtractor::subtract_event: It was requested to use closeby hard proxies but they were not provided in this function!");
+    }
+    else if (hard_proxies) throw Error("IterativeConstituentSubtractor::subtract_event: Hard proxies were provided but the set_use_hard_proxies function was not used before initialization. It needs to be called before initialization!");
+
     std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
     std::vector<fastjet::PseudoJet> subtracted_particles;
     for (unsigned int iparticle=0;iparticle<particles.size();++iparticle){
@@ -82,6 +91,7 @@ namespace contrib{
     for (unsigned int iteration=0;iteration<_max_distances.size();++iteration){
       this->set_max_distance(_max_distances[iteration]);
       this->set_alpha(_alphas[iteration]);
+      if (_use_nearby_hard_iterative) this->set_use_nearby_hard(_nearby_hard_radii[iteration],_nearby_hard_factors[iteration]);
       std::vector<fastjet::PseudoJet> *remaining_backgroundProxies=0;
       if (iteration!=_max_distances.size()-1) remaining_backgroundProxies=new std::vector<fastjet::PseudoJet>; // do not need to estimate the remaining background for the last iteration
       subtracted_particles=this->do_subtraction(subtracted_particles,backgroundProxies,remaining_backgroundProxies);
@@ -140,10 +150,19 @@ namespace contrib{
 
 
   void IterativeConstituentSubtractor::set_parameters(std::vector<double> const &max_distances, std::vector<double> const &alphas){
-    if (max_distances.size()!= alphas.size()) throw Error("IterativeConstituentSubtractor::set_parameters(): the provided vectors have different size. They should have the same size.");
+    if (max_distances.size()!=alphas.size()) throw Error("IterativeConstituentSubtractor::set_parameters(): the provided vectors have different size. They should have the same size.");
     if (max_distances.size()==0 || alphas.size()==0) throw Error("IterativeConstituentSubtractor::set_parameters(): One of the provided vectors is empty. They should be not empty.");
     _max_distances=max_distances;
     _alphas=alphas;
+  }
+
+
+  void IterativeConstituentSubtractor::set_nearby_hard_parameters(std::vector<double> const &nearby_hard_radii, std::vector<double> const &nearby_hard_factors){
+    if (nearby_hard_radii.size()!=nearby_hard_factors.size()) throw Error("IterativeConstituentSubtractor::set_use_nearby_hard(): the provided vectors have different size. They should have the same size.");
+    if (nearby_hard_radii.size()==0 || nearby_hard_factors.size()==0) throw Error("IterativeConstituentSubtractor::set_use_nearby_hard(): One of the provided vectors is empty. They should be not empty.");
+    _nearby_hard_radii=nearby_hard_radii;
+    _nearby_hard_factors=nearby_hard_factors;
+    _use_nearby_hard_iterative=true;
   }
 
 

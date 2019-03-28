@@ -61,7 +61,7 @@ namespace contrib{
     
     ///
     /// do iterative subtraction. The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned. The ghosts are added automatically inside this function up to max_eta.
-    virtual std::vector<fastjet::PseudoJet> subtract_event(std::vector<fastjet::PseudoJet> const &particles);
+    virtual std::vector<fastjet::PseudoJet> subtract_event(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const *hard_proxies=nullptr);
 
     ///
     /// this should be not used
@@ -75,10 +75,15 @@ namespace contrib{
     /// Set maximal distance and alpha parameters for the iterative CS
     void set_parameters(std::vector<double> const &max_distances, std::vector<double> const &alphas);
 
+    void set_nearby_hard_parameters(std::vector<double> const &nearby_hard_radii, std::vector<double> const &nearby_hard_factors);
+
 
   protected:
     std::vector<double> _max_distances;
     std::vector<double> _alphas;
+    std::vector<double> _nearby_hard_radii;
+    std::vector<double> _nearby_hard_factors;
+    bool _use_nearby_hard_iterative;
     bool _remove_remaining_proxies;
   };
   
