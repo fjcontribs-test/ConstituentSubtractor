@@ -78,7 +78,7 @@ int main(){
   contrib::ConstituentSubtractor subtractor(&bge_rho);
 
   // this sets the same background estimator to be used for deltaMass density, rho_m, as for pt density, rho:
-  subtractor.set_common_bge_for_rho_and_rhom(true); // for massless input particles it does not make any difference (rho_m is always zero)
+  subtractor.set_common_bge_for_rho_and_rhom(); // for massless input particles it does not make any difference (rho_m is always zero)
   cout << subtractor.description() << endl;
 
   // shape variables:

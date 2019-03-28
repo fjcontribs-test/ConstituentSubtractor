@@ -1,3 +1,43 @@
+2019-03-28  Peter Berta  <peter.berta@cern.ch>
+
+	* VERSION:
+	- Set version number to 1.3.2
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	- Added functions for possible usage of information about hard proxies
+	- Added function to set if the user wants to keep the original masses (i.e. no mass subtraction and no setting to zero). By default, the masses are set to zero.
+	- Added instructions, how can the masses be treated, at the beggining of ConstituentSubtractor.hh
+	- Added new function set_common_bge_for_rho_and_rhom() which should be used when the user wants to do mass subtraction with the same background estimator as for pt subtraction. This replaces the set_common_bge_for_rho_and_rhom(bool value=true) function which should be not used anymore. Currently both function give the same results. The function set_common_bge_for_rho_and_rhom(bool value=true) will be removed in the future.
+	- Updated ConstituentSubtractor::description
+	- Speed optimization
+	
+
+	
+	* IterativeConstituentSubtractor.cc
+	* IterativeConstituentSubtractor.hh
+	- Added functions for possible usage of information about hard proxies
+
+	
+	* example_whole_event_iterative.cc
+	* example_whole_event.cc
+	- Added information how can the masses be treated and examples
+	- Added examples how to use the information about hard proxies
+
+
+	* example.cc
+	* example_background_rescaling.cc
+	* example_whole_event_using_charged_info.cc
+	- Usage of new function set_common_bge_for_rho_and_rhom()
+
+	
+	* example_whole_event.ref
+	* example.ref
+	* example_whole_event_using_charged_info.ref
+	- Updated references because the ConstituentSubtractor::description was updated
+
+	
+
 2018-06-28  Peter Berta  <peter.berta@cern.ch>
 
 	* VERSION:

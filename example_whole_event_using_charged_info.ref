@@ -1,10 +1,11 @@
-ConstituentSubtractor: no externally supplied rho, nor background estimator
-perform mass subtraction: 1
+fastjet::ConstituentSubtractor setting:  No externally supplied rho, nor background estimator
+fastjet::ConstituentSubtractor setting: The mass part (delta_m) will be also corrected.
+fastjet::ConstituentSubtractor setting: The information about nearby hard proxies will not be used.
 
 # 20 pileup events on top of the hard event
 # read an event with 203 signal particles, 1714 background particles, 93 signal charged particles, and 813 background charged particles with pseudo-rapidity |eta|<4
 #--------------------------------------------------------------------------
-#                         FastJet release 3.2.0
+#                         FastJet release 3.3.1
 #                 M. Cacciari, G.P. Salam and G. Soyez                  
 #     A software package for jet finding and analysis at colliders      
 #                           http://fastjet.fr                           
