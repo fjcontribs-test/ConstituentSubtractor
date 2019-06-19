@@ -41,10 +41,10 @@ namespace contrib{
     _alpha=0;
     _polarAngleExp=0;
     _max_distance=-1;
-    _remove_zero_pt_and_mtMinusPt_particles=true;
+    _remove_particles_with_zero_pt_and_mass=true;
     _remove_all_zero_pt_particles=false;
     _use_max_distance=false;
-    _remove_remaining_proxies=true;
+    _ghost_removal=true;
     _ghost_area=0.01;
     _grid_size_phi=-1;
     _grid_size_rap=-1;
@@ -52,7 +52,6 @@ namespace contrib{
     _ghosts_rapidity_sorted=false;
     _n_ghosts_phi=-1;
     _max_eta=-1;
-    _selector=0;
     _rescaling=0;
     _use_nearby_hard_iterative=false;
   }
@@ -84,9 +83,16 @@ namespace contrib{
     else if (hard_proxies) throw Error("IterativeConstituentSubtractor::subtract_event: Hard proxies were provided but the set_use_hard_proxies function was not used before initialization. It needs to be called before initialization!");
 
     std::vector<fastjet::PseudoJet> backgroundProxies=this->get_background_proxies_from_ghosts(_ghosts,_ghosts_area);
-    std::vector<fastjet::PseudoJet> subtracted_particles;
+    std::vector<fastjet::PseudoJet> subtracted_particles,unselected_particles;
     for (unsigned int iparticle=0;iparticle<particles.size();++iparticle){
-      if (fabs(particles[iparticle].eta())<_max_eta) subtracted_particles.push_back(particles[iparticle]);
+      if (std::abs(particles[iparticle].eta())>_max_eta) continue;
+      if (particles[iparticle].pt()<_zero_pt && _remove_all_zero_pt_particles) continue;
+      if (particles[iparticle].pt()<_zero_pt && (_masses_to_zero || particles[iparticle].m()<_zero_mass) && _remove_particles_with_zero_pt_and_mass) continue;
+      if (_particle_selector){
+        if (_particle_selector->pass(particles[iparticle])) subtracted_particles.push_back(particles[iparticle]);
+        else unselected_particles.push_back(particles[iparticle]);
+      }
+      else subtracted_particles.push_back(particles[iparticle]);
     }
     for (unsigned int iteration=0;iteration<_max_distances.size();++iteration){
       this->set_max_distance(_max_distances[iteration]);
@@ -105,7 +111,7 @@ namespace contrib{
       for (int i=backgroundProxies_original_size-1;i>=0;--i){
 	remaining_background_pt+=(remaining_backgroundProxies->at(i)).pt();
 	remaining_background_mt+=(remaining_backgroundProxies->at(i)).mt();
-	if (_remove_remaining_proxies && (remaining_backgroundProxies->at(i)).pt()>1e-10){
+	if (_ghost_removal && (remaining_backgroundProxies->at(i)).pt()>1e-10){
 	  backgroundProxies[i]=backgroundProxies[backgroundProxies.size()-1];
 	  backgroundProxies.pop_back();
 	}
@@ -115,7 +121,7 @@ namespace contrib{
 	}
       }
       delete remaining_backgroundProxies;
-      if (_remove_remaining_proxies) _ghosts_rapidity_sorted=false; // After erasing some elements from vector backgroundProxies, we cannot use the speed optimization in do_subtraction function, therefore setting _ghosts_rapidity_sorted to false.
+      if (_ghost_removal) _ghosts_rapidity_sorted=false; // After erasing some elements from vector backgroundProxies, we cannot use the speed optimization in do_subtraction function, therefore setting _ghosts_rapidity_sorted to false.
       for (unsigned int i=0;i<backgroundProxies.size();++i){
 	double pt= backgroundProxies[i].pt()*remaining_background_pt/background_pt;
 	double mtMinusPt=0;
@@ -126,27 +132,22 @@ namespace contrib{
       } 
     }    
     _ghosts_rapidity_sorted=original_value_of_ghosts_rapidity_sorted; // Setting _ghosts_rapidity_sorted to its original value
-
+    if (_particle_selector) subtracted_particles.insert(std::end(subtracted_particles), std::begin(unselected_particles), std::end(unselected_particles));
     return subtracted_particles;
   }
 
 
-
   std::string IterativeConstituentSubtractor::description() const{
     std::ostringstream descr;
-    if ( _externally_supplied_rho_rhom){
-      descr << "IterativeConstituentSubtractor using externally supplied rho = " << _rho << " and rho_m = " << _rhom << " to describe the background";
-    } else {
-      if (_bge_rhom && _bge_rho) {
-	descr << "IterativeConstituentSubtractor using [" << _bge_rho->description() << "] and [" << _bge_rhom->description() << "] to estimate the background";
-      } else {
-	if (_bge_rho) descr << "IterativeConstituentSubtractor using [" << _bge_rho->description() << "] to estimate the background";
-	else descr << "IterativeConstituentSubtractor: no externally supplied rho, nor background estimator";
-      }
-    }  
-    descr << std::endl << "IterativeConstituentSubtractor: perform mass subtraction: " << _do_mass_subtraction << std::endl;
+    descr << std::endl << "Description of fastjet::IterativeConstituentSubtractor:" << std::endl;
+    this->description_common(descr);
+    descr << "       IterativeConstituentSubtractor parameters: " << std::endl;
+    for (unsigned int iteration=0;iteration<_max_distances.size();++iteration){
+      descr << "            Iteration " << iteration+1 << ":  max_distance = " << _max_distances[iteration] << "  alpha = " << _alphas[iteration] << std::endl;
+    }
     return descr.str();
   }
+
 
 
   void IterativeConstituentSubtractor::set_parameters(std::vector<double> const &max_distances, std::vector<double> const &alphas){
@@ -167,8 +168,8 @@ namespace contrib{
 
 
 
-  void IterativeConstituentSubtractor::set_remove_remaining_proxies(bool remove_remaining_proxies){
-    _remove_remaining_proxies=remove_remaining_proxies;
+  void IterativeConstituentSubtractor::set_ghost_removal(bool ghost_removal){
+    _ghost_removal=ghost_removal;
   }
 
 
