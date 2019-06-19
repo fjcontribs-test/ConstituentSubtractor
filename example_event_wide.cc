@@ -41,25 +41,60 @@ int main(){
   // set up before event loop:
   double max_eta=4; // specify the maximal pseudorapidity for the input particles. It is used for the subtraction. Particles with eta>|max_eta| are removed and not used during the subtraction (they are not returned). The same parameter should be used for the GridMedianBackgroundEstimator as it is demonstrated in this example. If JetMedianBackgroundEstimator is used, then lower parameter should be used  (to avoid including particles outside this range). 
   double max_eta_jet=3; // the maximal pseudorapidity for selected jets. Not used for the subtraction - just for the final output jets.
+
+  // background estimator
+  GridMedianBackgroundEstimator bge_rho(max_eta,0.5);  // maximal pseudo-rapidity cut is used inside ConstituentSubtraction, but in GridMedianBackgroundEstimator, the range is specified by maximal rapidity cut. Therefore, it is important to apply the same pseudo-rapidity cut also for particles used for background estimation (using function "set_particles") and also derive the rho dependence on rapidity using this max pseudo-rapidity cut to get the correct rescaling function!  
+
   contrib::ConstituentSubtractor subtractor;
   subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta
   subtractor.set_max_distance(0.3); // free parameter for the maximal allowed distance between particle i and ghost k
   subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
   subtractor.set_max_eta(max_eta); // parameter for the maximal eta cut
+  subtractor.set_background_estimator(&bge_rho); // specify the background estimator to estimate rho. You can use also specify background estimator for the mass term as an additional parameter
+  
+  // For the treatment of massive particles, choose one of the following options (currently the default option is 3):  
+  // 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. Use this function:
+  //    subtractor.set_keep_original_masses(); 
+  // 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions:
+  //    subtractor.set_keep_original_masses();                                                                                                
+  //    subtractor.set_fix_pseudorapidity(true);                                                                                                                     
+  // 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, nothing needs to be specified. Observed the best performance for high pt large-R jets.
+  // 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 1. Use function:
+  //    subtractor.set_fix_pseudorapidity(true);                                                
+  // 5a. Do mass subtraction using the same background estimator as for rho. Use this function:
+  //     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function.
+  // 5b. Do mass subtraction using a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
+  // 6. Same as 3a or 3b just keep pseudo-rapidity unchanged. Additionally use:
+  //    subtractor.set_fix_pseudorapidity(true);                                                                                              
+  // 7. Scale fourmomentum. Also recommended - observed better performance than the mass correction and slightly worse than setting the masses to zero. Use:
+  //    subtractor.set_scale_fourmomentum(true);
+  
 
   // example selector for ConstituentSubtractor:
-  Selector sel_CS_correction = SelectorPhiRange(0,3) * SelectorEtaMin(-1.5) * SelectorEtaMax(0);
-  // subtractor.set_selector(&sel_CS_correction);             // uncomment in case you want to use selector. Only ghosts fulfilling this selector will be constructed. No selection on input particles is done. The selection on input particles is the responsibility of the user. However, the maximal eta cut (specified with "set_max_eta" function) is done always for both, ghosts and input particles.
+  //Selector sel_CS_correction = SelectorPhiRange(0,3) * SelectorEtaMin(-1.5) * SelectorEtaMax(0);
+  // subtractor.set_ghost_selector(&sel_CS_correction);             // uncomment in case you want to use ghost selector. Only ghosts fulfilling this selector will be constructed. No selection on input particles is done. The selection on input particles is the responsibility of the user, or the user can use the "set_particle_selector" function. However, the maximal eta cut (specified with "set_max_eta" function) is done always for both, ghosts and input particles.
+  // subtractor.set_particle_selector(&sel_CS_correction);             // uncomment in case you want to use particle selector. Only particles fulfilling this selector will be corrected. The other particles will be unchanged. However, the maximal eta cut (specified with "set_max_eta" function) is done always for both, ghosts and input particles.
+
+  Selector sel_max_pt = SelectorPtMax(15);
+  subtractor.set_particle_selector(&sel_max_pt); // only particles with pt<15 will be corrected - the other particles will be copied without any changes.
+
+  // If you want to use the information about hard proxies (typically charged tracks from primary vertex and/or high pt calorimeter clusters), then use this line:
+  //subtractor.set_use_nearby_hard(0.2,2);  // In this example, if there is a hard proxy within deltaR distance of 0.2, then the CS distance is multiplied by factor of 2, i.e. such particle is less favoured in the subtraction procedure. If you uncomment this line, then also uncomment line 106.
 
   subtractor.initialize();
+  // print info (optional)
+  cout << subtractor.description() << endl;
+
 
 
 
   // in event loop:
   // read in input particles
   vector<PseudoJet> hard_event, full_event;
-  read_event(hard_event, full_event);
+  vector<PseudoJet> *hard_event_charged=new vector<PseudoJet>;
+  vector<PseudoJet> *background_event_charged=new vector<PseudoJet>;
+  read_event(hard_event, full_event, hard_event_charged, background_event_charged);
 
   hard_event = SelectorAbsEtaMax(max_eta)(hard_event);
   full_event = SelectorAbsEtaMax(max_eta)(full_event);
@@ -77,19 +112,12 @@ int main(){
   vector<PseudoJet> hard_jets = sel_jets(clust_seq_hard.inclusive_jets());
   vector<PseudoJet> full_jets = sel_jets(clust_seq_full.inclusive_jets());
 
-  // background estimator
-  GridMedianBackgroundEstimator bge_rho(max_eta,0.5);
   bge_rho.set_particles(full_event);
-  subtractor.set_background_estimator(&bge_rho);
-
-  // this sets the same background estimator to be used for deltaMass density, rho_m, as for pt density, rho:
-  subtractor.set_common_bge_for_rho_and_rhom(true); // it does not make any difference for massless input particles (rho_m is always zero)
-
-  // print info (optional)
-  cout << subtractor.description() << endl;
 
   // the correction of the whole event with ConstituentSubtractor
   vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event);
+  // if you want to use the information about hard proxies, use this version:
+  //  vector<PseudoJet> corrected_event=subtractor.subtract_event(full_event,hard_event_charged);  // here all charged hard particles are used for hard proxies. In real experiment, this corresponds to charged tracks from primary vertex. Optionally, one can add among the hard proxies also high pt calorimeter clusters after some basic pileup correction.
 
   // clustering of the corrected event
   ClusterSequence clust_seq_corr(corrected_event, jet_def);
