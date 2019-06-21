@@ -1,7 +1,7 @@
 // $Id$
 //
 // ConstituentSubtractor package
-// Questions/comments: berta@ipnp.troja.mff.cuni.cz, Martin.Spousta@cern.ch, David.W.Miller@uchicago.edu, Rupert.Leitner@mff.cuni.cz
+// Questions/comments: berta@ipnp.troja.mff.cuni.cz, Martin.Spousta@cern.ch, David.W.Miller@uchicago.edu
 //
 // Copyright (c) 2014-, Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner
 //
@@ -26,7 +26,6 @@
 #define __FASTJET_CONTRIB_CONSTITUENTSUBTRACTOR_HH__
 
 
-
 #include <fastjet/internal/base.hh>
 #include <fastjet/ClusterSequenceAreaBase.hh>
 #include <fastjet/tools/JetMedianBackgroundEstimator.hh>
@@ -44,7 +43,6 @@ FASTJET_BEGIN_NAMESPACE      // defined in fastjet/internal/base.hh
 namespace contrib{
 
 
-
 //------------------------------------------------------------------------
 /// \class ConstituentSubtractor
 /// A class to perform subtraction of background, e.g. pileup, from a set of particles at particle-level. The output is a jet or the whole event with corrected constituents.
@@ -60,6 +58,24 @@ namespace contrib{
 ///
 /// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m. The user is encouraged to use them.
 ///
+/// For the treatment of massive particles, choose one of the following options (currently the default option is 3):                                    
+/// 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. Use this function:
+///    subtractor.set_keep_original_masses();                
+/// 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions:
+///    subtractor.set_keep_original_masses();
+///    subtractor.set_fix_pseudorapidity(true);
+/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, nothing needs to be specified. Observed the best performance for high pt large-R jets.                                                                                                                   
+/// 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 1. Use function:
+///    subtractor.set_fix_pseudorapidity(true);
+/// 5a. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using the same background estimator as for rho. Use this function:                                                     
+///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function.                                   
+/// 5b. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
+/// 6. Same as 3a or 3b just keep pseudo-rapidity unchanged. Additionally use:                        
+///    subtractor.set_fix_pseudorapidity(true);                 
+/// 7. Scale fourmomentum. Also recommended - observed better performance than the mass correction and slightly worse than setting the masses to zero. Use:
+///    subtractor.set_scale_fourmomentum(true);
+
+
   class ConstituentSubtractor : public fastjet::Transformer{
   public:
 
@@ -89,6 +105,10 @@ namespace contrib{
     virtual void initialize();
     
     ///
+    /// Common description for jet-by-jet, event-wide, and iterative CS
+    void description_common(std::ostringstream &descr) const;
+
+    ///
     /// a description of what this class does
     virtual std::string description() const;
     
@@ -97,7 +117,7 @@ namespace contrib{
     virtual fastjet::PseudoJet result(const fastjet::PseudoJet &jet) const;
     
     ///
-    /// do the constituent subtraction for the input particles using the provided background proxies. The output is a vector with corrected particles - particles with zero corrected pt are removed. 
+    /// do the constituent subtraction for the input particles using the provided background proxies. The output is a vector with corrected particles - particles with zero corrected pt and mass are removed by default. The user can modify this behaviour by using functions set_remove_particles_with_zero_pt_and_mass.
     std::vector<fastjet::PseudoJet> do_subtraction(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const &backgroundProxies,std::vector<fastjet::PseudoJet> *remaining_backgroundProxies=0) const;
     
 
@@ -107,7 +127,7 @@ namespace contrib{
 
     ///
     /// do the subtraction of the whole event - more user-friendly approach. The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned. The ghosts are added automatically inside this function up to max_eta.
-    virtual std::vector<fastjet::PseudoJet> subtract_event(std::vector<fastjet::PseudoJet> const &particles);
+    virtual std::vector<fastjet::PseudoJet> subtract_event(std::vector<fastjet::PseudoJet> const &particles, std::vector<fastjet::PseudoJet> const *hard_proxies=nullptr);
     
     ///
     /// do the subtraction of the whole event using the tracking information for charged particles, i.e. the 4-momenta of charged particles from signal vertex, and 4-momenta of charged particles from background. The user can set the scaling of charged particles from background and signal using parameters charged_background_scale (CBS) and charged_signal_scale (CSS). These scales are useful if one assumes correlation between charged and neutral particles or in case the inputs from calorimeter are miscalibrated wrt tracks. In case CBS=CSS=0, the input charged particles are not used. In case CBS=CSS=1, the input charged particles are not scaled. Recommending to try several combinations for CBS and CSS from range [0.8, 1.5]. It is no more necessary to provide background estimator. The GridMedianBackgroundEstimator is used - probably more flexibility will be added in the future. The rescaling function for background estimator can be also provided - the rescaling function will be used for the event after subtracting charged scaled particles.  The particles with |eta|>max_eta are discarded at the beginning, i.e. they are not used, nor returned.
@@ -130,20 +150,29 @@ namespace contrib{
     void set_scalar_background_density(double rho, double rhom=0);
     
     ///
-    /// when only one background estimator, bge_rho, is specified, calling this function with argument true, causes rho_m to be calculated from the same background estimator as rho, instead of being set to zero. Currently this only works if the estimator is a JetMedianBackgroundEstimator or other estimator which has such function.
-    void set_common_bge_for_rho_and_rhom(bool value=true);
+    /// When only one background estimator, bge_rho, is specified, calling this function with argument true, causes rho_m to be calculated from the same background estimator as rho, instead of being set to zero. Currently this only works if the estimator is a JetMedianBackgroundEstimator or other estimator which has such function.
+    void set_common_bge_for_rho_and_rhom();
+
+    ///
+    /// This function should not be used anymore (instead the function above should be used without any parameter). When used with "true", then it has the same behaviour as set_common_bge_for_rho_and_rhom() above. By default, no mass subtraction is done, so it makes no sense to use this function with "false".
+    void set_common_bge_for_rho_and_rhom(bool value);
+
+
+    ///
+    /// By using this function, the original masses of particles are kept. By default, the masses of all particles are set to zero. If you do not want to set the masses to zero but you want to do the subtraction for the mass part, use the function set_common_bge_for_rho_and_rhom or specify background estimator for rho_m.
+    void set_keep_original_masses(bool value=true);
+
+    ///
+    /// When two background estimators are used (one for rho, the second for rho_m), setting this to true will result in rho_m being estimated using bge_rhom->rho_m() instead of bge_rhom->rho().
+    ///  void set_use_bge_rhom_rhom(bool value=true);
     
     ///
-    /// when two background estimators are used (one for rho, the second for rho_m), setting this to true will result in rho_m being estimated using bge_rhom->rho_m() instead of bge_rhom->rho().
-    void set_use_bge_rhom_rhom(bool value=true);
+    /// This function should be currently used only when using subtract_event_using_charged_info. With this function, the user specifies if also the mass term sqrt(pT^2+m^2)-pT should be corrected during the subtraction procedure. This is automatically set when calling functions set_common_bge_for_rho_and_rhom, set_scalar_background_density or set_use_bge_rhom_rhom
+    void set_do_mass_subtraction();
     
     ///
-    /// specify if also the mass term sqrt(pT^2+m^2)-pT should be corrected during the subtraction procedure. This is automatically set when calling functions set_common_bge_for_rho_and_rhom, set_scalar_background_density or set_use_bge_rhom_rhom
-    void set_do_mass_subtraction(bool value=true);
-    
-    ///
-    /// set to true, if you want to remove particles which have zero both, pt and mtMinusPt. By default, these particles are removed. 
-    void set_remove_zero_pt_and_mtMinusPt_particles(bool value=true);
+    /// set to true, if you want to remove particles which have zero both, pt and mass. By default, these particles are removed. 
+    void set_remove_particles_with_zero_pt_and_mass(bool value=true);
     
     ///
     /// set to true, if you want to remove all zero pt particles - this means removing also particles with zero delta_m (massive particles with zero pt). By default, the zero pt particles with non-zero delta_m are not removed. 
@@ -204,17 +233,35 @@ namespace contrib{
 
 
     ///
-    /// Set selector - this allows to perform Constituent Subtraction in certain phase space when using the whole event correction. Only ghosts which pass the selector are used in the correction. No selection is done on particles (i.e. the user needs to perform the selection before applying ConstituentSubtractor if he/she wishes). The default behaviour is to not use any selector. The user should remember that the max_eta restriction is applied in any case, e.g. when using the function "subtract_event(particles,max_eta)", then ghosts are distributed to maximal eta max_eta and particles outside this region are discarded.
-    void set_selector(fastjet::Selector* selector);
+    /// Set ghost selector - this allows to perform Constituent Subtraction in certain phase space when using the event-wide correction. Only ghosts which pass the selector are used in the correction. No selection is done on particles (i.e. the user needs to perform the selection before applying ConstituentSubtractor if he/she wishes). The default behaviour is to not use any selector. The user should remember that the max_eta restriction is applied in any case, e.g. when using the function "subtract_event(particles)", then ghosts are distributed to maximal eta max_eta and particles outside this region are discarded.
+    void set_ghost_selector(fastjet::Selector* selector);
+
+    ///
+    /// Set particle selector - if specified, only particles which pass this selector are corrected. The other particles are copied to the final corrected vector without modification
+    void set_particle_selector(fastjet::Selector* selector);
+
+    ///
+    /// Use this function if you want to use the information about hard particle proxies in the subtraction procedure (typically the charged tracks from primary vertex and/or high pt calorimeter clusters). The parameters of this function are the "nearby_hard_radius" and "nearby_hard_factor". If there is at least one hard particle proxy within Distance specified by the nearby_hard_radius parameter, then the CS distance is multiplied by nearby_hard_factor.
+    void set_use_nearby_hard(double const &nearby_hard_radius, double const &nearby_hard_factor);
+
+
+    void set_fix_pseudorapidity(bool fixed_pseudorapidity);
+
+    void set_scale_fourmomentum(bool scale_fourmomentum);
 
 
   protected:
     std::vector<fastjet::PseudoJet> get_background_proxies_from_ghosts(std::vector<fastjet::PseudoJet> const &ghosts,std::vector<double> const &ghosts_area) const;
     void clear_ghosts();
     
+    ///
     /// helper functions to find the minimal and maximal indeces for the vector of particles - useful to make the CS procedure faster
     unsigned int _find_index_after(double const &value, std::vector<double> const &vec) const;
     unsigned int _find_index_before(double const &value, std::vector<double> const &vec) const;
+
+    ///
+    /// function to get the trabsformed distance
+    double _get_transformed_distance(double const &distance) const;
 
     fastjet::BackgroundEstimatorBase *_bge_rho, *_bge_rhom;
     bool _common_bge, _rhom_from_bge_rhom;
@@ -224,7 +271,7 @@ namespace contrib{
     double _alpha;
     double _polarAngleExp;
     double _max_distance;
-    bool _remove_zero_pt_and_mtMinusPt_particles;
+    bool _remove_particles_with_zero_pt_and_mass;
     bool _remove_all_zero_pt_particles;
     bool _use_max_distance;
     double _ghost_area;
@@ -234,11 +281,22 @@ namespace contrib{
     bool _ghosts_rapidity_sorted;
     int _n_ghosts_phi;
     double _max_eta;
+    bool _masses_to_zero;
+    bool _use_nearby_hard;
+    double _nearby_hard_radius;
+    double _nearby_hard_factor;
+    bool _fix_pseudorapidity=false;
+    bool _scale_fourmomentum=false;
+    std::vector<fastjet::PseudoJet> const *_hard_proxies=nullptr;
+    const double _zero_pt=1e-40;  // This pt value is considered as zero. It is used for particles with zero pt after correction in case the user wants to return all particles. By default, such particles are discarded in case their corrected mass is also zero. The user can use the function "set_remove_zero_pt_and_mass_particles" to keep such partiles.
+    const double _zero_mass=1e-50; // This mass value is considered as zero. It is used for particles with zero mass after correction
+
     std::vector<fastjet::PseudoJet> _ghosts;
     std::vector<double> _ghosts_area;
     std::vector<double> _ghosts_rapidities; // used for uniform grid
     double _grid_size_background_estimator;
-    fastjet::Selector *_selector;
+    fastjet::Selector *_ghost_selector=nullptr;
+    fastjet::Selector *_particle_selector=nullptr;
     fastjet::FunctionOfPseudoJet<double> *_rescaling;
     static LimitedWarning _warning_unused_rhom;
   };
