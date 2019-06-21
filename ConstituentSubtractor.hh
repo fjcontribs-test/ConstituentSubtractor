@@ -164,7 +164,7 @@ namespace contrib{
 
     ///
     /// When two background estimators are used (one for rho, the second for rho_m), setting this to true will result in rho_m being estimated using bge_rhom->rho_m() instead of bge_rhom->rho().
-    void set_use_bge_rhom_rhom(bool value=true);
+    ///  void set_use_bge_rhom_rhom(bool value=true);
     
     ///
     /// This function should be currently used only when using subtract_event_using_charged_info. With this function, the user specifies if also the mass term sqrt(pT^2+m^2)-pT should be corrected during the subtraction procedure. This is automatically set when calling functions set_common_bge_for_rho_and_rhom, set_scalar_background_density or set_use_bge_rhom_rhom

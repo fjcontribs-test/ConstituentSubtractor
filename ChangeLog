@@ -1,3 +1,15 @@
+2019-06-21  Peter Berta  <peter.berta@cern.ch>
+
+	* VERSION:
+	- Set version number to 1.4.1
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	-  Updated the treatment of additional background estimator for rho_m. Currently in ConstituentSubtractor, only such rho_m background estimators are supported which have member function rho_m(), i.e. the result from member function has_rho_m() is true (which is available since fastjet version 30100).
+
+
+	
+
 2019-06-19  Peter Berta  <peter.berta@cern.ch>
 
 	* VERSION:

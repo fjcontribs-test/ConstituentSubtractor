@@ -66,7 +66,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   /// rho and optionally a pointer to a background estimator for
   /// rho_m.
   ConstituentSubtractor::ConstituentSubtractor(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom, double alpha, double max_distance, Distance distance) :
-    _bge_rho(bge_rho), _bge_rhom(bge_rhom), _common_bge(false), _rhom_from_bge_rhom(false), _externally_supplied_rho_rhom(false), _distance(distance), _alpha(alpha), _max_distance(max_distance){
+    _bge_rho(bge_rho), _bge_rhom(bge_rhom), _common_bge(false),  _externally_supplied_rho_rhom(false), _distance(distance), _alpha(alpha), _max_distance(max_distance){
     if (_max_distance>0) _use_max_distance=true;
     else _use_max_distance=false;
     _polarAngleExp=0;
@@ -79,7 +79,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _n_ghosts_phi=-1;
     _do_mass_subtraction=false;
     _masses_to_zero=true;
-    if (_common_bge || bge_rhom){
+    if (bge_rhom){
       _do_mass_subtraction=true;
       _masses_to_zero=false;
     }
@@ -126,7 +126,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   void ConstituentSubtractor::set_background_estimator(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom){
     _bge_rho=bge_rho;
     _bge_rhom=bge_rhom;
-    if (_common_bge || bge_rhom){
+    if (_bge_rhom){
       _do_mass_subtraction=true;
       _masses_to_zero=false;
     }
@@ -141,10 +141,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     if (_rhom>0){
       _do_mass_subtraction=true;
       _masses_to_zero=false;
-    }
-    else{
-      _do_mass_subtraction=false;
-      _masses_to_zero=true;
     }
     _externally_supplied_rho_rhom=true;
     _common_bge=false;
@@ -240,7 +236,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     else{
       for (unsigned int j=0;j<nGhosts; ++j) pt.push_back(_bge_rho->rho(ghosts[j])*ghosts_area[j]);
       if (_bge_rhom){
-	if (_rhom_from_bge_rhom){
+	/*	if (_rhom_from_bge_rhom){
 #if FASTJET_VERSION_NUMBER >= 30100
 	  for (unsigned int j=0;j<nGhosts; ++j) mtMinusPt.push_back(_bge_rhom->rho_m(ghosts[j])*ghosts_area[j]);
 #else
@@ -248,7 +244,21 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 #endif  // end of code specific to FJ >= 3.1
 	} else {
 	  for (unsigned int j=0;j<nGhosts; ++j) mtMinusPt.push_back(_bge_rhom->rho(ghosts[j])*ghosts_area[j]);
+	  }*/
+
+
+	// since FJ 3.1.0, some background estimators have an automatic internal calculation of rho_m
+#if FASTJET_VERSION_NUMBER >= 30100
+	// check if the BGE has internal support for rho_m
+	if (_bge_rhom->has_rho_m()){
+	  for (unsigned int j=0;j<nGhosts; ++j) mtMinusPt.push_back(_bge_rhom->rho_m(ghosts[j])*ghosts_area[j]);
+	} else {
+	  throw Error("ConstituentSubtractor: The provided background estimator for rho_m has no support to compute rho_m, and other option to get it is not available in ConstituentSubtractor.");
 	}
+#endif  // end of code specific to FJ >= 3.1
+#if FASTJET_VERSION_NUMBER < 30100
+	throw Error("ConstituentSubtractor: You provided a background estimator for rho_m, but this is not supported in ConstituentSubtractor when using fastjet version smaller than 30100.");
+#endif
       }
       else if (_common_bge){
 	// since FJ 3.1.0, some background estimators have an automatic internal calculation of rho_m
@@ -678,7 +688,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
 
   // setting this to true will result in rho_m being estimated using bge_rhom->rho_m() instead of bge_rhom->rho()
-  void ConstituentSubtractor::set_use_bge_rhom_rhom(bool value){
+  /*  void ConstituentSubtractor::set_use_bge_rhom_rhom(bool value){
     if (!value){
       _rhom_from_bge_rhom=false;
       return;
@@ -693,7 +703,7 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 #endif	
     _rhom_from_bge_rhom=true; 
     _do_mass_subtraction=true;
-  }
+    }*/
 
 
   void ConstituentSubtractor::set_do_mass_subtraction(){
