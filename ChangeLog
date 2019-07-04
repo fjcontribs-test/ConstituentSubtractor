@@ -1,3 +1,15 @@
+2019-07-04  Peter Berta  <peter.berta@cern.ch>
+
+	* VERSION:
+	- Set version number to 1.4.2
+
+	* example_event_wide.cc
+	* example_iterative.cc
+	* ConstituentSubtractor.hh
+	-  Updated information about the treatment of massive inputs. No changes in the code
+
+
+
 2019-06-21  Peter Berta  <peter.berta@cern.ch>
 
 	* VERSION:

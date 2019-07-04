@@ -58,21 +58,22 @@ namespace contrib{
 ///
 /// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m. The user is encouraged to use them.
 ///
-/// For the treatment of massive particles, choose one of the following options (currently the default option is 3):                                    
+///
+/// For the treatment of massive particles, choose one of the following options (currently the default option is 3):      
 /// 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. Use this function:
 ///    subtractor.set_keep_original_masses();                
 /// 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions:
 ///    subtractor.set_keep_original_masses();
 ///    subtractor.set_fix_pseudorapidity(true);
-/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, nothing needs to be specified. Observed the best performance for high pt large-R jets.                                                                                                                   
-/// 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 1. Use function:
+/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, nothing needs to be specified. Observed the best performance for high pt large-R jets.  
+/// 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 3. Use function:
 ///    subtractor.set_fix_pseudorapidity(true);
-/// 5a. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using the same background estimator as for rho. Use this function:                                                     
-///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function.                                   
+/// 5a. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using the same background estimator as for rho. Use this function:  
+///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function. 
 /// 5b. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
-/// 6. Same as 3a or 3b just keep pseudo-rapidity unchanged. Additionally use:                        
+/// 6. Same as 5a or 5b just keep pseudo-rapidity unchanged. Additionally use:                        
 ///    subtractor.set_fix_pseudorapidity(true);                 
-/// 7. Scale fourmomentum. Also recommended - observed better performance than the mass correction and slightly worse than setting the masses to zero. Use:
+/// 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Also recommended - observed better performance than the mass correction. Use:    
 ///    subtractor.set_scale_fourmomentum(true);
 
 
