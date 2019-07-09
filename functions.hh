@@ -47,6 +47,7 @@ public:
     for (unsigned int iconst=0; iconst<constituents.size(); iconst++){
       fastjet::PseudoJet cons=constituents.at(iconst);
       double dR = sqrt(cons.squared_distance(jet));
+      //cout << iconst << "  " << cons.squared_distance(jet) << "  " << cons.pt() << "  " << cons.m() << endl;
       double pt = cons.pt();
       width += dR * pt;
       ptSum += pt;

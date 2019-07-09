@@ -4,7 +4,7 @@
 // Example on how to use this contribution
 //
 // run it with
-//  ./example < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
+//  ./example_jet_by_jet < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
 //----------------------------------------------------------------------
 //
 //----------------------------------------------------------------------
@@ -35,6 +35,9 @@
 
 //----------------------------------------------------------------------
 int main(){
+
+  // It is highly recommended to use the ICS method instead of the jet-by-jet CS method since the ICS method has much better performance. The jet-by-jet CS is not developed anymore and this example may be out-of-date. If you still think the jet-by-jet CS is useful for you, please, contact the authors.
+
 
   //----------------------------------------------------------
   // read in input particles
@@ -75,11 +78,14 @@ int main(){
 
   // subtractor:
   //----------------------------------------------------------
-  contrib::ConstituentSubtractor subtractor(&bge_rho);
+  contrib::ConstituentSubtractor subtractor(&bge_rho);  
 
+ // by default, the masses of all particles are set to zero.
   // this sets the same background estimator to be used for deltaMass density, rho_m, as for pt density, rho:
-  subtractor.set_common_bge_for_rho_and_rhom(true); // for massless input particles it does not make any difference (rho_m is always zero)
+  //  subtractor.set_common_bge_for_rho_and_rhom();
   cout << subtractor.description() << endl;
+
+
 
   // shape variables:
   //----------------------------------------------------------
@@ -112,12 +118,15 @@ int main(){
   for (unsigned int i=0; i<full_jets.size(); i++){
     const PseudoJet &jet = full_jets[i];
     PseudoJet subtracted_jet = subtractor(jet);
+    cout << "pt = " << subtracted_jet.pt() << ", rap = " << subtracted_jet.rap() << ", mass = " << subtracted_jet.m() << ", width = " << width(subtracted_jet) << endl;
+    /*    for (unsigned int iconst=0; iconst<subtracted_jet.constituents().size(); iconst++){
+      fastjet::PseudoJet cons=subtracted_jet.constituents().at(iconst);
+      cout << "pt = " << cons.pt() << ", phi = " << cons.phi() << ", rap = " << cons.rap() << ", |mass| = " << cons.m() << endl;
+      }*/
+  }
 
-    cout << "pt = " << subtracted_jet.pt()
-	 << ", rap = " << subtracted_jet.rap()
-	 << ", mass = " << subtracted_jet.m()
-	 << ", width = " << width(subtracted_jet) << endl;
-	 }
+
+
   cout << endl;
 
   return 0;
