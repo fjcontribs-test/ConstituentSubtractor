@@ -50,31 +50,44 @@ namespace contrib{
 /// This class corrects the input particles for background contamination with the algorithm described in:
 /// Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner [arXiv:1403.3108]
 ///
-/// For individual jet background subtraction, see example.cc
-/// For whole event background subtraction before jet clustering, see example_whole_event.cc
+/// For individual jet background subtraction, see example_jet_by_jet.cc
+/// For whole event background subtraction before jet clustering, see example_event_wide.cc
 ///
 /// The distance used for matching between particle i and ghost k is defined as:
 /// deltaR_{i,k}=pT_i * sin(theta_i)^polarAngleExp * sqrt((y_i-y_k)^2 + (phi_i-phi_k)^2)
 ///
-/// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m. The user is encouraged to use them.
+/// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m. The user is encouraged to use them to get the maximal performance.
 ///
 ///
-/// For the treatment of massive particles, choose one of the following options (currently the default option is 3):      
-/// 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. Use this function:
+/// For the treatment of massive particles, choose one of the following options (currently the default option is 3 which seems to be one of the most optimal in our studies):      
+/// 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. One can use it by adding before initialization:
 ///    subtractor.set_keep_original_masses();                
-/// 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions:
+/// 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions for this option:
 ///    subtractor.set_keep_original_masses();
-///    subtractor.set_fix_pseudorapidity(true);
-/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, nothing needs to be specified. Observed the best performance for high pt large-R jets.  
+///    subtractor.set_fix_pseudorapidity();
+/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, since observed the best performance for high pt large-R jets. 
+///    Nothing needs to be specified.
 /// 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 3. Use function:
-///    subtractor.set_fix_pseudorapidity(true);
-/// 5a. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using the same background estimator as for rho. Use this function:  
+///    subtractor.set_fix_pseudorapidity();
+/// 5. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t. Not recommended. One can use it by adding before initialization:
+///    subtractor.set_do_mass_subtraction();
+///    One must additionally provide option for the rho_m background estimation. There are several possibilities:
+///    a) Same background estimator as for rho. Use this function:  
 ///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function. 
-/// 5b. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t using a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
-/// 6. Same as 5a or 5b just keep pseudo-rapidity unchanged. Additionally use:                        
-///    subtractor.set_fix_pseudorapidity(true);                 
-/// 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Also recommended - observed better performance than the mass correction. Use:    
-///    subtractor.set_scale_fourmomentum(true);
+///    b) Use a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
+///    c) Use scalar background density using function set_scalar_background_density(double rho, double rhom).
+/// 6. Same as 5 just keep pseudo-rapidity unchanged. Not recommended. Additionally to what is written for option 5, use:                        
+///    subtractor.set_fix_pseudorapidity();                 
+/// 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Recommended - observed better performance than the mass correction. Use:    
+///    subtractor.set_scale_fourmomentum();
+
+
+
+  namespace ConstituentSubtractorConstants{
+    const double zero_pt=1e-50;  // This pt value is considered as zero. It is used for corrected particles with zero pt.
+    const double zero_mass=1e-50; // This mass value is considered as zero. It is used for corrected particles with zero mass.
+    // By default particles with zero mass and pt are discarded in case their corrected pt and mass are zero. The user can use the function "set_remove_zero_pt_and_mass_particles(false)" to keep such partiles.
+  }
 
 
   class ConstituentSubtractor : public fastjet::Transformer{
@@ -161,14 +174,14 @@ namespace contrib{
 
     ///
     /// By using this function, the original masses of particles are kept. By default, the masses of all particles are set to zero. If you do not want to set the masses to zero but you want to do the subtraction for the mass part, use the function set_common_bge_for_rho_and_rhom or specify background estimator for rho_m.
-    void set_keep_original_masses(bool value=true);
+    void set_keep_original_masses();
 
     ///
     /// When two background estimators are used (one for rho, the second for rho_m), setting this to true will result in rho_m being estimated using bge_rhom->rho_m() instead of bge_rhom->rho().
     ///  void set_use_bge_rhom_rhom(bool value=true);
     
     ///
-    /// This function should be currently used only when using subtract_event_using_charged_info. With this function, the user specifies if also the mass term sqrt(pT^2+m^2)-pT should be corrected during the subtraction procedure. This is automatically set when calling functions set_common_bge_for_rho_and_rhom, set_scalar_background_density or set_use_bge_rhom_rhom
+    /// With this function, the user specifies if also the mass term sqrt(pT^2+m^2)-pT should be corrected during the subtraction procedure. This is automatically set when calling functions set_common_bge_for_rho_and_rhom, set_scalar_background_density or set_use_bge_rhom_rhom
     void set_do_mass_subtraction();
     
     ///
@@ -245,16 +258,23 @@ namespace contrib{
     /// Use this function if you want to use the information about hard particle proxies in the subtraction procedure (typically the charged tracks from primary vertex and/or high pt calorimeter clusters). The parameters of this function are the "nearby_hard_radius" and "nearby_hard_factor". If there is at least one hard particle proxy within Distance specified by the nearby_hard_radius parameter, then the CS distance is multiplied by nearby_hard_factor.
     void set_use_nearby_hard(double const &nearby_hard_radius, double const &nearby_hard_factor);
 
+    ///
+    /// Use this function, if you want to fix the pseudo-rapidity instead of rapidity for the corrected particles. By default, the rapidity is fixed.
+    void set_fix_pseudorapidity();
 
-    void set_fix_pseudorapidity(bool fixed_pseudorapidity);
-
-    void set_scale_fourmomentum(bool scale_fourmomentum);
+    ///
+    /// Use this function if you want to fix both, pseudo-rapidity and rapidity. By default, rapidity is fixed and the mass is set to zero.
+    void set_scale_fourmomentum();
 
 
   protected:
     std::vector<fastjet::PseudoJet> get_background_proxies_from_ghosts(std::vector<fastjet::PseudoJet> const &ghosts,std::vector<double> const &ghosts_area) const;
     void clear_ghosts();
     
+    ///
+    /// common function to initialize for Iterative and standard CS
+    void _initialize_common();
+
     ///
     /// helper functions to find the minimal and maximal indeces for the vector of particles - useful to make the CS procedure faster
     unsigned int _find_index_after(double const &value, std::vector<double> const &vec) const;
@@ -286,18 +306,16 @@ namespace contrib{
     bool _use_nearby_hard;
     double _nearby_hard_radius;
     double _nearby_hard_factor;
-    bool _fix_pseudorapidity=false;
-    bool _scale_fourmomentum=false;
-    std::vector<fastjet::PseudoJet> const *_hard_proxies=nullptr;
-    const double _zero_pt=1e-40;  // This pt value is considered as zero. It is used for particles with zero pt after correction in case the user wants to return all particles. By default, such particles are discarded in case their corrected mass is also zero. The user can use the function "set_remove_zero_pt_and_mass_particles" to keep such partiles.
-    const double _zero_mass=1e-50; // This mass value is considered as zero. It is used for particles with zero mass after correction
+    bool _fix_pseudorapidity;
+    bool _scale_fourmomentum;
+    std::vector<fastjet::PseudoJet> const *_hard_proxies;
 
     std::vector<fastjet::PseudoJet> _ghosts;
     std::vector<double> _ghosts_area;
     std::vector<double> _ghosts_rapidities; // used for uniform grid
     double _grid_size_background_estimator;
-    fastjet::Selector *_ghost_selector=nullptr;
-    fastjet::Selector *_particle_selector=nullptr;
+    fastjet::Selector *_ghost_selector;
+    fastjet::Selector *_particle_selector;
     fastjet::FunctionOfPseudoJet<double> *_rescaling;
     static LimitedWarning _warning_unused_rhom;
   };

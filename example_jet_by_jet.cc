@@ -4,7 +4,7 @@
 // Example on how to use this contribution
 //
 // run it with
-//  ./example < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
+//  ./example_jet_by_jet < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
 //----------------------------------------------------------------------
 //
 //----------------------------------------------------------------------
@@ -36,7 +36,7 @@
 //----------------------------------------------------------------------
 int main(){
 
-  // It is highly recommended to use the ICS method instead of the jet-by-jet CS method since the ICS method has much better performance. The jet-by-jet CS is not developed anymore and this example may be out-of date. If you still think the jet-by-jet CS is useful for you, please, contact the authors.
+  // It is highly recommended to use the ICS method instead of the jet-by-jet CS method since the ICS method has much better performance. The jet-by-jet CS is not developed anymore and this example may be out-of-date. If you still think the jet-by-jet CS is useful for you, please, contact the authors.
 
 
   //----------------------------------------------------------

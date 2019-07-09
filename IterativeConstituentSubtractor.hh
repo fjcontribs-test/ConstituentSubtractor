@@ -37,7 +37,7 @@ namespace contrib{
 /// https://arxiv.org/abs/1905.03470
 ///
 /// For usage, see
-/// example_whole_event_iterative.cc
+/// example_iterative.cc
 ///
 
   class IterativeConstituentSubtractor : public fastjet::contrib::ConstituentSubtractor{

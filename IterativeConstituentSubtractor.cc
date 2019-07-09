@@ -54,14 +54,17 @@ namespace contrib{
     _max_eta=-1;
     _rescaling=0;
     _use_nearby_hard_iterative=false;
+    _fix_pseudorapidity=false;
+    _scale_fourmomentum=false;
+    _hard_proxies=0;
+    _ghost_selector=0;
+    _particle_selector=0;
   }
 
 
   void IterativeConstituentSubtractor::initialize(){
-    if (_max_eta<=0) throw Error("IterativeConstituentSubtractor::initialize() The value for eta cut was not set or it is negative. It needs to be set before using the function initialize");
     if (_max_distances.size()==0) throw Error("IterativeConstituentSubtractor::initialize(): The vector for max_distances is empty. It should be specified before using the function initialize.");
-    if (_masses_to_zero && _do_mass_subtraction) throw Error("ConstituentSubtractor::initialize: It is specified to do mass subtraction and also to keep the masses at zero. Something is wrong.");
-    this->construct_ghosts_uniformly(_max_eta);
+    this->_initialize_common();
   }
 
 
@@ -86,8 +89,8 @@ namespace contrib{
     std::vector<fastjet::PseudoJet> subtracted_particles,unselected_particles;
     for (unsigned int iparticle=0;iparticle<particles.size();++iparticle){
       if (std::abs(particles[iparticle].eta())>_max_eta) continue;
-      if (particles[iparticle].pt()<_zero_pt && _remove_all_zero_pt_particles) continue;
-      if (particles[iparticle].pt()<_zero_pt && (_masses_to_zero || particles[iparticle].m()<_zero_mass) && _remove_particles_with_zero_pt_and_mass) continue;
+      if (particles[iparticle].pt()<ConstituentSubtractorConstants::zero_pt && _remove_all_zero_pt_particles) continue;
+      if (particles[iparticle].pt()<ConstituentSubtractorConstants::zero_pt && (_masses_to_zero || particles[iparticle].m()<ConstituentSubtractorConstants::zero_mass) && _remove_particles_with_zero_pt_and_mass) continue;
       if (_particle_selector){
         if (_particle_selector->pass(particles[iparticle])) subtracted_particles.push_back(particles[iparticle]);
         else unselected_particles.push_back(particles[iparticle]);

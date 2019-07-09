@@ -59,22 +59,27 @@ int main(){
   subtractor.set_background_estimator(&bge_rho); // specify the background estimator to estimate rho. You can use also specify background estimator for the mass term as an additional parameter
 
 
-  // For the treatment of massive particles, choose one of the following options (currently the default option is 3):                                    
-  // 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. Use this function:
-  //    subtractor.set_keep_original_masses();                
-  // 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions:
-  //    subtractor.set_keep_original_masses();
-  //    subtractor.set_fix_pseudorapidity(true);
-  // 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, nothing needs to be specified. Observed the best performance for high pt large-R jets.        
-  // 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 3. Use function:
-  //    subtractor.set_fix_pseudorapidity(true);
-  // 5a. Do mass subtraction using the same background estimator as for rho. Use this function:                                                     
-  // subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function.                                   
-  // 5b. Do mass subtraction using a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
-  // 6. Same as 5a or 5b just keep pseudo-rapidity unchanged. Additionally use:                                                                    
-  // subtractor.set_fix_pseudorapidity(true);                                                                                                  
-  // 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Also recommended - observed better performance than the mass correction. Use: 
-  //    subtractor.set_scale_fourmomentum(true);                                                                                                       
+  /// For the treatment of massive particles, choose one of the following options (currently the default option is 3 which seems to be one of the most optimal in our s  tudies):   
+/// 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. One can use it by adding before initialization: 
+///    subtractor.set_keep_original_masses(); 
+/// 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions for this option:
+///    subtractor.set_keep_original_masses();
+///    subtractor.set_fix_pseudorapidity(); 
+/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, since observed the best performance for high pt large-R jets. 
+///    Nothing needs to be specified. 
+/// 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 3. Use function:
+///    subtractor.set_fix_pseudorapidity();
+/// 5. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t. Not recommended. One can use it by adding before initialization:
+///    subtractor.set_do_mass_subtraction();
+///    One must additionally provide option for the rho_m background estimation. There are several possibilities:
+///    a) Same background estimator as for rho. Use this function:
+///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function.
+///    b) Use a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
+///    c) Use scalar background density using function set_scalar_background_density(double rho, double rhom).
+/// 6. Same as 5 just keep pseudo-rapidity unchanged. Not recommended. Additionally to what is written for option 5, use:
+///    subtractor.set_fix_pseudorapidity();
+/// 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Recommended - observed better performance than the mass correction. Use:
+///    subtractor.set_scale_fourmomentum();                                        
 
 
   // Example selector for ConstituentSubtractor:                                                                                                                    

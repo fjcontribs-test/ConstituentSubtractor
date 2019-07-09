@@ -1,3 +1,27 @@
+2019-07-09  Peter Berta  <peter.berta@cern.ch>
+
+	* VERSION:
+	- Set version number to 1.4.3
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	* IterativeConstituentSubtractor.cc
+	* IterativeConstituentSubtractor.hh
+	- Removed C++11 extensions
+	- Changed the way how the user should specify that he/she wants to do delta_m correction. Now, additionally the "set_do_mass_correction" function must be called
+	- Updated information about the treatment of massive inputs.
+
+	
+	* example_event_wide.cc
+	* example_iterative.cc
+	- Updated information about the treatment of massive inputs. No changes in the code
+
+
+	* example_jet_by_jet.cc
+	- small updates to the commented lines
+
+
+	
 2019-07-04  Peter Berta  <peter.berta@cern.ch>
 
 	* VERSION:

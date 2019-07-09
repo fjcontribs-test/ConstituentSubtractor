@@ -58,6 +58,11 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _grid_size_background_estimator=0.5;
     _rescaling=0;
     _use_nearby_hard=false;
+    _fix_pseudorapidity=false;
+    _scale_fourmomentum=false;
+    _hard_proxies=0;
+    _ghost_selector=0;
+    _particle_selector=0;
   }
 
 
@@ -79,12 +84,14 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _n_ghosts_phi=-1;
     _do_mass_subtraction=false;
     _masses_to_zero=true;
-    if (bge_rhom){
-      _do_mass_subtraction=true;
-      _masses_to_zero=false;
-    }
     _use_nearby_hard=false;
+    _fix_pseudorapidity=false;
+    _scale_fourmomentum=false;
+    _hard_proxies=0;
+    _ghost_selector=0;
+    _particle_selector=0;
   }
+
 
   ///
   /// Constructor that takes an externally supplied value for rho and, optionally, for rho_m.
@@ -94,14 +101,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     else _use_max_distance=false;
     assert(_rho  >= 0);
     assert(_rhom >= 0);
-    if (_rhom>0){
-      _do_mass_subtraction=true;
-      _masses_to_zero=false;
-    }
-    else{
-      _do_mass_subtraction=false;
-      _masses_to_zero=true;
-    }
+
+    _do_mass_subtraction=false;
+    _masses_to_zero=true;
     _polarAngleExp=0;
     _ghost_area=0.01;
     _remove_particles_with_zero_pt_and_mass=true;
@@ -111,25 +113,32 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _n_ghosts_phi=-1;
     _max_eta=-1;
     _use_nearby_hard=false;
+    _fix_pseudorapidity=false;
+    _scale_fourmomentum=false;
+    _hard_proxies=0;
+    _ghost_selector=0;
+    _particle_selector=0;
+  }
+
+
+  void ConstituentSubtractor::_initialize_common(){
+    if (_max_eta<=0) throw Error("ConstituentSubtractor::initialize_common: The value for eta cut was not set or it is negative. It needs to be set before using the function initialize");
+    if (_masses_to_zero && _do_mass_subtraction) throw Error("ConstituentSubtractor::initialize_common: It is specified to do mass subtraction and also to keep the masses at zero. Something is wrong.");
+    if (_masses_to_zero && _scale_fourmomentum) throw Error("ConstituentSubtractor::initialize_common: It is specified to do scaling of fourmomenta and also to keep the masses at zero. Something is wrong.");
+    if (_do_mass_subtraction && _scale_fourmomentum) throw Error("ConstituentSubtractor::initialize_common: It is specified to do mass subtraction and also to do scaling of fourmomenta. Something is wrong.");
+    this->construct_ghosts_uniformly(_max_eta);
   }
 
 
   void ConstituentSubtractor::initialize(){
-    if (_max_eta<=0) throw Error("ConstituentSubtractor::initialize() The value for eta cut was not set or it is negative. It needs to be set before using the function initialize");
-    if (_masses_to_zero && _do_mass_subtraction) throw Error("ConstituentSubtractor::initialize: It is specified to do mass subtraction and also to keep the masses at zero. Something is wrong.");
-    if (_masses_to_zero && _scale_fourmomentum) throw Error("ConstituentSubtractor::initialize: It is specified to do scaling of fourmomenta and also to keep the masses at zero. Something is wrong.");
-    if (_do_mass_subtraction && _scale_fourmomentum) throw Error("ConstituentSubtractor::initialize: It is specified to do mass subtraction and also to do scaling of fourmomenta. Something is wrong.");
-    this->construct_ghosts_uniformly(_max_eta);
+    this->_initialize_common();
   }
+
 
 
   void ConstituentSubtractor::set_background_estimator(fastjet::BackgroundEstimatorBase *bge_rho, fastjet::BackgroundEstimatorBase *bge_rhom){
     _bge_rho=bge_rho;
     _bge_rhom=bge_rhom;
-    if (_bge_rhom){
-      _do_mass_subtraction=true;
-      _masses_to_zero=false;
-    }
   }
 
 
@@ -138,10 +147,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     _rhom=rhom;
     assert(_rho  >= 0);
     assert(_rhom >= 0);
-    if (_rhom>0){
-      _do_mass_subtraction=true;
-      _masses_to_zero=false;
-    }
     _externally_supplied_rho_rhom=true;
     _common_bge=false;
   }
@@ -198,8 +203,8 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     std::vector<fastjet::PseudoJet> selected_particles,unselected_particles;
     for (unsigned int iparticle=0;iparticle<particles.size();++iparticle){
       if (std::abs(particles[iparticle].eta())>_max_eta) continue;
-      if (particles[iparticle].pt()<_zero_pt && _remove_all_zero_pt_particles) continue;
-      if (particles[iparticle].pt()<_zero_pt && (_masses_to_zero || particles[iparticle].m()<_zero_mass) && _remove_particles_with_zero_pt_and_mass) continue;
+      if (particles[iparticle].pt()<ConstituentSubtractorConstants::zero_pt && _remove_all_zero_pt_particles) continue;
+      if (particles[iparticle].pt()<ConstituentSubtractorConstants::zero_pt && (_masses_to_zero || particles[iparticle].m()<ConstituentSubtractorConstants::zero_mass) && _remove_particles_with_zero_pt_and_mass) continue;
       if (_particle_selector){
 	if (_particle_selector->pass(particles[iparticle])) selected_particles.push_back(particles[iparticle]);
 	else unselected_particles.push_back(particles[iparticle]);
@@ -515,13 +520,13 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
       // Particles with zero pt and non-zero mass (i.e. massive particles at rest) are kept with very small pt (1e-50). The user can use function "set_remove_all_zero_pt_particles" to remove them or he/she can decide in his/her code if to remove or not to remove them.
 
       bool particle_pt_larger_than_zero=true;
-      double corrected_pt=_zero_pt;
+      double corrected_pt=ConstituentSubtractorConstants::zero_pt;
       if (particles_fraction_of_pt[i]>0) corrected_pt=particles_pt[i]*particles_fraction_of_pt[i];
 
-      if (corrected_pt<=_zero_pt){
+      if (corrected_pt<=ConstituentSubtractorConstants::zero_pt){
 	if (_remove_all_zero_pt_particles) continue;
 	else{
-	  corrected_pt=_zero_pt; 
+	  corrected_pt=ConstituentSubtractorConstants::zero_pt; 
 	  particle_pt_larger_than_zero=false;
 	}
       }
@@ -534,13 +539,13 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	  if (corrected_pt<particles_pt[i]) scale=corrected_pt/particles_pt[i];
 	  subtracted_const=particles_sorted[i]*scale;
 	}
-	if (subtracted_const.m()<=_zero_mass && !particle_pt_larger_than_zero && _remove_particles_with_zero_pt_and_mass) continue;
+	if (subtracted_const.m()<=ConstituentSubtractorConstants::zero_mass && !particle_pt_larger_than_zero && _remove_particles_with_zero_pt_and_mass) continue;
       }
       else{
-	bool particle_mass_larger_than_zero=(!_masses_to_zero && particles_sorted[i].m()>_zero_mass);
+	bool particle_mass_larger_than_zero=(!_masses_to_zero && particles_sorted[i].m()>ConstituentSubtractorConstants::zero_mass);
 	if (!particle_pt_larger_than_zero && !particle_mass_larger_than_zero && _remove_particles_with_zero_pt_and_mass) continue;
 
-	double new_mass=_zero_mass;
+	double new_mass=ConstituentSubtractorConstants::zero_mass;
 	if (_do_mass_subtraction){
 	  if (particles_fraction_of_mtMinusPt[i]>0){
 	    double subtracted_mtMinusPt=(particles_mt[i]-particles_pt[i])*particles_fraction_of_mtMinusPt[i];
@@ -550,9 +555,9 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 	}
 	else if (!_masses_to_zero) new_mass=particles_sorted[i].m();
 	
-	if (new_mass<=_zero_mass){
+	if (new_mass<=ConstituentSubtractorConstants::zero_mass){
 	  if (!particle_pt_larger_than_zero && _remove_particles_with_zero_pt_and_mass) continue;
-	  else new_mass=_zero_mass; 
+	  else new_mass=ConstituentSubtractorConstants::zero_mass; 
 	}
 	
 
@@ -601,9 +606,8 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   
   
   
-  void ConstituentSubtractor::set_keep_original_masses(bool value){
-    _masses_to_zero=(!value);
-    _do_mass_subtraction=(!value);
+  void ConstituentSubtractor::set_keep_original_masses(){
+    _masses_to_zero=false;
   }
   
 
@@ -663,12 +667,12 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
   void ConstituentSubtractor::set_common_bge_for_rho_and_rhom(bool value){
     if (value) this->set_common_bge_for_rho_and_rhom();
-    //    else throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom: This function should be not used with false! Read the instructions for mass subtraction in the header file.");
+    else throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom: This function should be not used with false! Read the instructions for mass subtraction in the header file.");
   }
 
 
   void ConstituentSubtractor::set_common_bge_for_rho_and_rhom(){ 
-    if (!_bge_rho)  throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed when _bge_rho is not set!");
+    if (!_bge_rho) throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed when _bge_rho is not set!");
     if (_bge_rhom) throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed in the presence of an existing background estimator for rho_m.");
     if (_externally_supplied_rho_rhom) throw Error("ConstituentSubtractor::set_common_bge_for_rho_and_rhom() is not allowed when supplying externally the values for rho and rho_m.");
     
@@ -681,9 +685,6 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
     }
 #endif
     _common_bge=true;
-    _do_mass_subtraction=true;
-    _masses_to_zero=false;
-    _scale_fourmomentum=false;
   }
 
 
@@ -728,8 +729,8 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
 
     if (_do_mass_subtraction){
       descr << "       The mass part (delta_m) will be also corrected." << std::endl;
-      if (_common_bge) descr << "       Using the same background estimator for rho_m as for rho" << std::endl;
-      else  descr << "       Using different background estimator for rho_m as for rho" << std::endl;
+      if (_common_bge) descr << "       using the same background estimator for rho_m as for rho" << std::endl;
+      else  descr << "       using different background estimator for rho_m as for rho" << std::endl;
     }
     else if (_masses_to_zero) descr << "       The masses of all particles will be set to zero." << std::endl;
     else if (_scale_fourmomentum) descr << "       The masses will be corrected by scaling the whole 4-momentum." << std::endl;
@@ -804,13 +805,13 @@ LimitedWarning ConstituentSubtractor::_warning_unused_rhom;
   }
 
 
-  void ConstituentSubtractor::set_fix_pseudorapidity(bool fix_pseudorapidity){
-    _fix_pseudorapidity=fix_pseudorapidity;
+  void ConstituentSubtractor::set_fix_pseudorapidity(){
+    _fix_pseudorapidity=true;
   }
 
 
-  void ConstituentSubtractor::set_scale_fourmomentum(bool scale_fourmomentum){
-    _scale_fourmomentum=scale_fourmomentum;
+  void ConstituentSubtractor::set_scale_fourmomentum(){
+    _scale_fourmomentum=true;
     _masses_to_zero=false;
   }
 
