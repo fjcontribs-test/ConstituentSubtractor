@@ -1,3 +1,7 @@
+2019/07/15: release of version 1.4.4:
+        - Removed two more C++11 extensions
+
+
 2019/07/09: release of version 1.4.3:
         - Removed C++11	extensions
         - Changed the way how the user should specify that he/she wants to do delta_m correction. Now, additionally the	"set_do_mass_correction" function must be cal
