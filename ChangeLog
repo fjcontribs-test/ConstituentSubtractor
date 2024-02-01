@@ -1,3 +1,31 @@
+2024-02-01  Peter Berta  <peter.berta@cern.ch>
+
+	* VERSION:
+	- Set version number to 1.4.7
+
+	* ConstituentSubtractor.cc
+	* ConstituentSubtractor.hh
+	* IterativeConstituentSubtractor.cc
+	* IterativeConstituentSubtractor.hh
+        - Moved the initialization of member variables to the header file fo the class (instead of initialization in constructors)
+
+	* example_whole_event_using_charged_info.cc
+	* example_whole_event_using_charged_info.ref
+	- Lowered the number of printed digits to avoid differences when running on Mac with Apple clang 15.0.0 and an M2 (Arm) chip (reported by Gavin Salam on 2024/01/21
+
+	* RescalingClasses.hh
+	* RescalingClasses.hh
+	- Added possibility to use linear interpolation for the binnined functions. Using interpolation for rescaling class BackgroundRescalingYPhiUsingVectorForY by default. This should avoid to have differences in example example_background_rescaling.cc when running on Mac with Apple clang 15.0.0 and an M2 (Arm) chip (reported by Gavin Salam on 2024/01/21)
+
+	* example_background_rescaling.cc
+	* example_background_rescaling.ref
+        - Updating the description to make clear the possibility to use interpolation.
+	- Reference update to print also the corrected particles and to take into the new results due to the use of linear interpolation for the rescaling class.
+
+	* COPYING
+	- Added journal reference for the Iterative Constituent Subtraction
+
+
 2023-05-11  Peter Berta  <peter.berta@cern.ch>
 
 	* VERSION:

@@ -29,7 +29,7 @@
 #include "fastjet/ClusterSequence.hh"
 #include "IterativeConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/IterativeConstituentSubtractor.hh
 #include "RescalingClasses.hh" // In external code, this should be fastjet/contrib/RescalingClasses.hh
- 
+
 
 #include "functions.hh"
 //#include "TH1D.h"
@@ -49,19 +49,18 @@ int main(){
   /// Set the five parameters for rescaling using function
   /// BackgroundRescalingYFromRootPhi(double v2, double v3, double v4, double psi, T* hist);
   /// which is parametrized as
-  ///  f(y,phi) = phi_term(phi) * rap_term(y)                                                                                                           
-  /// where                                                                                                                                             
-  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))                                     
-  ///  with four parameters v2, v3, v4, and psi.                                                                                                        
-  /// rap_term(y) = bin content of the histogram at position y         
+  ///  f(y,phi) = phi_term(phi) * rap_term(y)
+  /// where
+  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))
+  ///  with four parameters v2, v3, v4, and psi.
+  /// rap_term(y) = bin content of the histogram at position y
   ///
   /// You need to set the parameters event-by-event. Example where the TH1 histogram is filled with a random distribution. Do not use this histogram!!! Fill your own histogram with all particles (topoclusters) weighted by their pt using minimum bias events.
   /*TH1D* hist=new TH1D("hist","",100,-5,5);
   TF1 polynom("polynom","1+0.03*x*x-0.003*x*x*x*x",-5,5);
-  for (int i=1;i<hist->GetNbinsX()+1;i++){
-    hist->SetBinContent(i,polynom(hist->GetBinCenter(i)));
-  }
-  contrib::BackgroundRescalingYFromRootPhi<TH1D> rescaling(0.1,0.1,0.001,0,hist);
+  for (int i=1;i<hist->GetNbinsX()+1;i++)  hist->SetBinContent(i,polynom(hist->GetBinCenter(i)));
+  bool interpolation=false;  // set to true if you want to use linear interpolation between pair of bins (as defined in TH1::Interpolate)
+  contrib::BackgroundRescalingYFromRootPhi<TH1D> rescaling(0.1,0.1,0.001,0,hist,interpolation);
   rescaling.use_rap_term(true);    // this is useful to make sure that the histogram with rapidity dependence is defined. Set to false, if you do not want to use the rapidity rescaling
   */
 
@@ -70,11 +69,11 @@ int main(){
   /// Set the six parameters for rescaling using function
   /// BackgroundRescalingYPhiUsingVectorForY(double v2, double v3, double v4, double psi, std::vector<double> values, std::vector<double> rap_binning);
   /// which is parametrized as
-  ///  f(y,phi) = phi_term(phi) * rap_term(y)                                                                                                           
-  /// where                                                                                                                                             
-  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))                                     
-  ///  with four parameters v2, v3, v4, and psi.                                                                                                        
-  /// rap_term(y) = bin content of the vector at position y       
+  ///  f(y,phi) = phi_term(phi) * rap_term(y)
+  /// where
+  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))
+  ///  with four parameters v2, v3, v4, and psi.
+  /// rap_term(y) = bin content of the vector at position y
   ///
   /// The user must set the parameters event-by-event. Example:
   vector<double> values;
@@ -88,21 +87,22 @@ int main(){
   binning.push_back(0);
   binning.push_back(2);
   binning.push_back(4);
-  contrib::BackgroundRescalingYPhiUsingVectorForY rescaling(0.1,0.1,0.001,0,values,binning);
+  bool interpolation=true;  // set to true if you want to use linear interpolation between pair of bins
+  contrib::BackgroundRescalingYPhiUsingVectorForY rescaling(0.1,0.1,0.001,0,values,binning,interpolation);
   rescaling.use_rap_term(true);    // this is useful to check if the vectors with rapidity dependence have good sizes, if one wants to use also the rapidity rescaling.
-  
+
 
 
   ///**** rescaling in heavy ion events using parametrized rapidity dependence: ****
   // Set the seven parameters for rescaling using function
   //  BackgroundRescalingYPhi(double v2, double v3, double v4, double psi, double a1, double sigma1, double a2, double sigma2)
   /// which is parametrized as
-  ///  f(y,phi) = phi_term(phi) * rap_term(y)                                                                                                           
-  /// where                                                                                                                                             
-  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))                                     
-  ///  with four parameters v2, v3, v4, and psi.                                                                                                        
-  /// rap_term(y) = a1*exp(-pow(y,2)/(2*sigma1^2)) + a2*exp(-pow(y,2)/(2*sigma2^2))         
-  ///  with four parameters sigma1, sigma2, 1a, and a2.                                     
+  ///  f(y,phi) = phi_term(phi) * rap_term(y)
+  /// where
+  ///  phi_term(phi) = 1 + 2 * v2^2 * cos(2*(phi-psi)) + 2 * v3^2 * cos(3*(phi-psi)) +  2 * v4^2 * cos(4*(phi-psi))
+  ///  with four parameters v2, v3, v4, and psi.
+  /// rap_term(y) = a1*exp(-pow(y,2)/(2*sigma1^2)) + a2*exp(-pow(y,2)/(2*sigma2^2))
+  ///  with four parameters sigma1, sigma2, 1a, and a2.
   ///
   /// You need to set the parameters event-by-event. Example:
   //contrib::BackgroundRescalingYPhi rescaling(0.1,0.1,0.001,0,1,5,0,10);
@@ -115,11 +115,10 @@ int main(){
   // Here as an example where the TH1 histogram is filled with a random distribution. Do not use this!!! Fill it with all particles (topoclusters) weighted by their pt using minimum bias events.
   /* TH1D* hist=new TH1D("hist","",100,-5,5);
   TF1 polynom("polynom","1+0.03*x*x-0.003*x*x*x*x",-5,5);
-  for (int i=1;i<hist->GetNbinsX()+1;i++){
-    hist->SetBinContent(i,polynom(hist->GetBinCenter(i)));
-  }
+  for (int i=1;i<hist->GetNbinsX()+1;i++) hist->SetBinContent(i,polynom(hist->GetBinCenter(i)));
 
-  contrib::BackgroundRescalingYFromRoot<TH1D> rescaling(hist);
+  bool interpolation=false;  // set to true if you want to use linear interpolation between pair of bins (as defined in TH1::Interpolate)
+  contrib::BackgroundRescalingYFromRoot<TH1D> rescaling(hist,interpolation);
 */
 
 
@@ -134,13 +133,14 @@ int main(){
     }
   }
 
-  contrib::BackgroundRescalingYFromRoot<TH2D> rescaling(hist);
+  bool interpolation=false;  // set to true if you want to use linear interpolation (as defined in TH2::Interpolate)
+  contrib::BackgroundRescalingYFromRoot<TH2D> rescaling(hist,interpolate);
   */
 
 
 
-  // This should be set up before event loop:                                                                                                                        
-  double max_eta=4;   // specify the maximal pseudorapidity for the input particles. It is used for the subtraction. Particles with eta>|max_eta| are removed and not used during the subtraction (they are not returned). The same parameter should be used for the GridMedianBackgroundEstimator as it is demonstrated in this example. If JetMedianBackgroundEstimator is used, then lower parameter should be used  (to avoid including particles outside this range).                                     
+  // This should be set up before event loop:
+  double max_eta=4;   // specify the maximal pseudorapidity for the input particles. It is used for the subtraction. Particles with eta>|max_eta| are removed and not used during the subtraction (they are not returned). The same parameter should be used for the GridMedianBackgroundEstimator as it is demonstrated in this example. If JetMedianBackgroundEstimator is used, then lower parameter should be used  (to avoid including particles outside this range).
   double max_eta_jet=3; // the maximal pseudorapidity for selected jets. Not important for the subtraction.
   // background estimation
 
@@ -156,17 +156,14 @@ int main(){
   alphas.push_back(0);
   subtractor.set_parameters(max_distances,alphas); // in this example, 2 CS corrections will be performed: 1. correction with max_distance of 0.1 and alpha of 0, 2. correction with max_distance of 0.15 and alpha of 0. After the first correction, the scalar sum of pt from remaining ghosts is evaluated and redistributed uniformly accross the event.
   subtractor.set_ghost_removal(true);  // set to true if the ghosts (proxies) which were not used in the previous CS procedure should be removed for the next CS procedure
-  subtractor.set_ghost_area(0.004); // parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
+  subtractor.set_ghost_area(0.004); // parameter for the density of ghosts. The smaller, the better - but also the computation is slower
   subtractor.set_max_eta(max_eta); // parameter for maximal |eta| cut. It is pspecified above.
-
+  subtractor.set_remove_particles_with_zero_pt_and_mass(false);
   subtractor.set_background_estimator(&bge_rho);
-
 
   // For examples how to treat massive particles or how to use Selector, see example_event_wide.cc and example_iterative.cc
 
-
   subtractor.initialize();  // this is new compared to previous usages of ConstituentSubtractor! It should be used after specifying all the parameters and before event loop.
-
 
 
 
@@ -182,7 +179,6 @@ int main(){
 
   cout << "# read an event with " << hard_event.size() << " signal particles and " << full_event.size() - hard_event.size() << " background particles with pseudo-rapidity |eta|<4" << endl;
 
- 
   // jet definition and jet selector
   JetDefinition jet_def(antikt_algorithm, 0.7);
   Selector sel_jets = SelectorNHardest(3) * SelectorAbsEtaMax(max_eta_jet);
@@ -208,12 +204,26 @@ int main(){
   ClusterSequence clust_seq_corr(corrected_event, jet_def);
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
+
+  ios::fmtflags f(cout.flags());
+  cout << setprecision(5) << fixed;
+  cout << endl << "Corrected particles in the whole event:" << endl;
+  for (unsigned int i=0; i<corrected_event.size(); i++){
+    const PseudoJet &particle = corrected_event[i];
+    cout << "pt = " << particle.pt()
+         << ", phi = " << particle.phi()
+         << ", rap = " << particle.rap()
+         << ", |mass| = " << fabs(particle.m()) << endl;
+  }
+  cout << endl;
+
   // shape variables:
   //----------------------------------------------------------
   JetWidth width;
 
   // subtract and print the result
   //----------------------------------------------------------
+  cout.flags(f);
   cout << setprecision(4);
   cout << "# original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){

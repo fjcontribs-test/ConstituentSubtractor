@@ -44,7 +44,6 @@ namespace contrib{
     _remove_particles_with_zero_pt_and_mass=true;
     _remove_all_zero_pt_particles=false;
     _use_max_distance=false;
-    _ghost_removal=true;
     _ghost_area=0.01;
     _grid_size_phi=-1;
     _grid_size_rap=-1;
@@ -53,7 +52,6 @@ namespace contrib{
     _n_ghosts_phi=-1;
     _max_eta=-1;
     _rescaling=0;
-    _use_nearby_hard_iterative=false;
     _fix_pseudorapidity=false;
     _scale_fourmomentum=false;
     _hard_proxies=0;
