@@ -1,7 +1,7 @@
 // $Id$
 //
 // ConstituentSubtractor package
-// Questions/comments: berta@ipnp.troja.mff.cuni.cz, Martin.Spousta@cern.ch, David.W.Miller@uchicago.edu
+// Questions/comments: peter.berta@cern.ch, Martin.Spousta@cern.ch, David.W.Miller@uchicago.edu
 //
 // Copyright (c) 2014-, Peter Berta, Martin Spousta, David W. Miller, Rupert Leitner
 //
@@ -59,26 +59,26 @@ namespace contrib{
 /// The class accounts for position-dependent (in rapidity-azimuth plane) background densities, rho and rho_m. The user is encouraged to use them to get the maximal performance.
 ///
 ///
-/// For the treatment of massive particles, choose one of the following options (currently the default option is 3 which seems to be one of the most optimal in our studies):      
+/// For the treatment of massive particles, choose one of the following options (currently the default option is 3 which seems to be one of the most optimal in our studies):
 /// 1. Keep the original mass and rapidity. Not recommended since jet mass is wrongly reconstructed. One can use it by adding before initialization:
-///    subtractor.set_keep_original_masses();                
+///    subtractor.set_keep_original_masses();
 /// 2. Keep the original mass and pseudo-rapidity. Not recommended since jet mass is wrongly reconstructed. Use these two functions for this option:
 ///    subtractor.set_keep_original_masses();
 ///    subtractor.set_fix_pseudorapidity();
-/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, since observed the best performance for high pt large-R jets. 
+/// 3. Set all masses to zero. Keep rapidity unchanged. This is recommended and is the default option, since observed the best performance for high pt large-R jets.
 ///    Nothing needs to be specified.
 /// 4. Set all masses to zero. Keep pseudo-rapidity unchanged. Also recommended, almost the same performance as for option 3. Use function:
 ///    subtractor.set_fix_pseudorapidity();
 /// 5. Do correction of m_delta=sqrt(p_T^2+m^2)-p_t. Not recommended. One can use it by adding before initialization:
 ///    subtractor.set_do_mass_subtraction();
 ///    One must additionally provide option for the rho_m background estimation. There are several possibilities:
-///    a) Same background estimator as for rho. Use this function:  
-///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function. 
+///    a) Same background estimator as for rho. Use this function:
+///     subtractor.set_common_bge_for_rho_and_rhom();  // this must be used after set_background_estimator function.
 ///    b) Use a separate background estimator - you need to specify it as an additional parameter in function set_background_estimator
 ///    c) Use scalar background density using function set_scalar_background_density(double rho, double rhom).
-/// 6. Same as 5 just keep pseudo-rapidity unchanged. Not recommended. Additionally to what is written for option 5, use:                        
-///    subtractor.set_fix_pseudorapidity();                 
-/// 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Recommended - observed better performance than the mass correction. Use:    
+/// 6. Same as 5 just keep pseudo-rapidity unchanged. Not recommended. Additionally to what is written for option 5, use:
+///    subtractor.set_fix_pseudorapidity();
+/// 7. Keep rapidity and pseudo-rapidity fixed (scale fourmomentum). Recommended - observed better performance than the mass correction. Use:
 ///    subtractor.set_scale_fourmomentum();
 
 
@@ -95,7 +95,7 @@ namespace contrib{
 
     enum Distance {
       deltaR,     /// deltaR=sqrt((y_i-y_j)^2+(phi_i-phi_j)^2)), longitudinal Lorentz invariant
-      angle   ///  angle between two momenta in Euclidean space                                          
+      angle   ///  angle between two momenta in Euclidean space
     };
    
     ///
@@ -284,39 +284,40 @@ namespace contrib{
     /// function to get the trabsformed distance
     double _get_transformed_distance(double const &distance) const;
 
-    fastjet::BackgroundEstimatorBase *_bge_rho, *_bge_rhom;
-    bool _common_bge, _rhom_from_bge_rhom;
+    fastjet::BackgroundEstimatorBase *_bge_rho=0, *_bge_rhom=0;
+    bool _common_bge=false, _rhom_from_bge_rhom=false;
     double _rho, _rhom;
-    bool _externally_supplied_rho_rhom, _do_mass_subtraction;
-    Distance _distance;
-    double _alpha;
-    double _polarAngleExp;
-    double _max_distance;
-    bool _remove_particles_with_zero_pt_and_mass;
-    bool _remove_all_zero_pt_particles;
-    bool _use_max_distance;
-    double _ghost_area;
-    double _grid_size_phi;
-    double _grid_size_rap;
-    bool _ghosts_constructed;
-    bool _ghosts_rapidity_sorted;
-    int _n_ghosts_phi;
-    double _max_eta;
-    bool _masses_to_zero;
-    bool _use_nearby_hard;
-    double _nearby_hard_radius;
-    double _nearby_hard_factor;
-    bool _fix_pseudorapidity;
-    bool _scale_fourmomentum;
-    std::vector<fastjet::PseudoJet> const *_hard_proxies;
+    bool _externally_supplied_rho_rhom=false;
+    bool _do_mass_subtraction=false;
+    bool _masses_to_zero=true;
+    bool _fix_pseudorapidity=false;
+    bool _scale_fourmomentum=false;
+    bool _remove_particles_with_zero_pt_and_mass=true;
+    bool _remove_all_zero_pt_particles=false;
+    double _alpha=0;
+    Distance _distance=deltaR;
+    double _max_distance=-1;
+    bool _use_max_distance=false;
+    double _polarAngleExp=0;
+    double _ghost_area=0.01;
+    double _grid_size_phi=-1;
+    double _grid_size_rap=-1;
+    bool _ghosts_constructed=false;
+    bool _ghosts_rapidity_sorted=false;
+    int _n_ghosts_phi=-1;
+    double _max_eta=-1;
+    bool _use_nearby_hard=false;
+    double _nearby_hard_radius=-1;
+    double _nearby_hard_factor=-1;
+    std::vector<fastjet::PseudoJet> const *_hard_proxies=0;
 
     std::vector<fastjet::PseudoJet> _ghosts;
     std::vector<double> _ghosts_area;
     std::vector<double> _ghosts_rapidities; // used for uniform grid
-    double _grid_size_background_estimator;
-    fastjet::Selector *_ghost_selector;
-    fastjet::Selector *_particle_selector;
-    fastjet::FunctionOfPseudoJet<double> *_rescaling;
+    double _grid_size_background_estimator=0.5;
+    fastjet::Selector *_ghost_selector=0;
+    fastjet::Selector *_particle_selector=0;
+    fastjet::FunctionOfPseudoJet<double> *_rescaling=0;
     static LimitedWarning _warning_unused_rhom;
   };
   

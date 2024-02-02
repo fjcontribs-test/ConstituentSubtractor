@@ -86,10 +86,9 @@ namespace contrib{
     std::vector<double> _alphas;
     std::vector<double> _nearby_hard_radii;
     std::vector<double> _nearby_hard_factors;
-    bool _use_nearby_hard_iterative;
-    bool _ghost_removal;
+    bool _use_nearby_hard_iterative=false;
+    bool _ghost_removal=true;
   };
-  
 
 } // namespace contrib
 

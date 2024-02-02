@@ -4,7 +4,7 @@
 // Example on how to do pileup correction on the whole event
 //
 // run it with
-//  ./example_whole_event < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
+//  ./example_whole_event_using_charged_info < ../data/Pythia-Zp2jets-lhc-pileup-1ev.dat
 //----------------------------------------------------------------------
 //
 //----------------------------------------------------------------------
@@ -28,7 +28,7 @@
 #include "fastjet/Selector.hh"
 #include "fastjet/tools/GridMedianBackgroundEstimator.hh"
 #include "fastjet/ClusterSequence.hh"
-#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh                                     
+#include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh
 
 #include "functions.hh"
 
@@ -40,7 +40,7 @@ using namespace fastjet;
 int main(){
   // set up before event loop:
   contrib::ConstituentSubtractor subtractor; // no need to provide background estimator in this case
-  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There  are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta  
+  subtractor.set_distance_type(contrib::ConstituentSubtractor::deltaR); // free parameter for the type of distance between particle i and ghost k. There  are two options: "deltaR" or "angle" which are defined as deltaR=sqrt((y_i-y_k)^2+(phi_i-phi_k)^2) or Euclidean angle between the momenta
   subtractor.set_max_distance(0.3); // free parameter for the maximal allowed distance between particle i and ghost k
   subtractor.set_alpha(1);  // free parameter for the distance measure (the exponent of particle pt). The larger the parameter alpha, the more are favoured the lower pt particles in the subtraction process
   subtractor.set_ghost_area(0.01); // free parameter for the density of ghosts. The smaller, the better - but also the computation is slower.
@@ -48,7 +48,7 @@ int main(){
   double CBS=1.0;  // choose the scale for scaling the background charged particles
   double CSS=1.0;  // choose the scale for scaling the signal charged particles
   subtractor.set_remove_particles_with_zero_pt_and_mass(false); // set to false if you want to have also the zero pt and mtMinuspt particles in the output. Set to true, if not. The choice has no effect on the performance. By deafult, these particles are removed - this is the recommended way since then the output contains much less particles, and therefore the next step (e.g. clustering) is faster. In this example, it is set to false to make sure that this test is successful on all systems (mac, linux).
-  subtractor.set_grid_size_background_estimator(0.6); // set the grid size (not area) for the background estimation with GridMedianBackgroundEstimation which is used within CS correction using charged info 
+  subtractor.set_grid_size_background_estimator(0.6); // set the grid size (not area) for the background estimation with GridMedianBackgroundEstimation which is used within CS correction using charged info
   cout << subtractor.description() << endl;
 
 
@@ -88,14 +88,11 @@ int main(){
   vector<PseudoJet> corrected_event=subtractor.subtract_event_using_charged_info(full_event,CBS,*background_event_charged,CSS,*hard_event_charged,max_eta);
 
   ios::fmtflags f( cout.flags() );
-  cout << setprecision(7) << fixed;
+  cout << setprecision(5) << fixed;
   cout << endl << "Corrected particles in the whole event:" << endl;
   for (unsigned int i=0; i<corrected_event.size(); i++){
     const PseudoJet &particle = corrected_event[i];
-    cout << "pt = " << particle.pt()
-	 << ", phi = " << particle.phi()
-	 << ", rap = " << particle.rap()
-	 << ", |mass| = " << fabs(particle.m()) << endl;
+    cout << "pt = " << particle.pt() << ", phi = " << particle.phi() << ", rap = " << particle.rap() << ", |mass| = " << std::abs(particle.m()) << endl;
   }
   cout << endl;
 
@@ -110,7 +107,7 @@ int main(){
   // subtract and print the result
   //----------------------------------------------------------
   cout.flags( f );
-  cout << setprecision(7);
+  cout << setprecision(6);
   cout << "Original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){
     const PseudoJet &jet = hard_jets[i];

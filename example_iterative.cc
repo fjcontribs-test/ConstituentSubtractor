@@ -144,7 +144,7 @@ int main(){
   vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
 
 
-  ios::fmtflags f( cout.flags() );
+  ios::fmtflags f(cout.flags());
   cout << setprecision(4) << fixed;
   cout << endl << "Corrected particles in the whole event:" << endl;
   for (unsigned int i=0; i<corrected_event.size(); i++){
@@ -162,7 +162,7 @@ int main(){
 
   // subtract and print the result
   //----------------------------------------------------------
-  cout.flags( f );
+  cout.flags(f);
   cout << setprecision(4);
   cout << "# original hard jets" << endl;
   for (unsigned int i=0; i<hard_jets.size(); i++){

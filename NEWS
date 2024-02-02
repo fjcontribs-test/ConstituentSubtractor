@@ -1,3 +1,9 @@
+2024/02/01: release of version 1.4.7:
+        - Lowering the number of printed digits in example example_whole_event_using_charged_info.cc to avoid differences when running on Mac with Apple clang 15.0.0 and an M2 (Arm) chip (reported by Gavin Salam on 2024/01/21)
+        - Adding the possibility to use linear interpolation for the rescaling functions defined in RescalingClasses. Using interpolation for rescaling class BackgroundRescalingYPhiUsingVectorForY by default. This should avoid to have differences for example example_background_rescaling.cc when running on Mac with Apple clang 15.0.0 and an M2 (Arm) chip (reported by Gavin Salam on 2024/01/21)
+        - Updating the description in example example_background_rescaling.cc to make clear the possibility to use interpolation.
+
+
 2023/05/11: release of version 1.4.6:
         - Fixed a bug for jet-by-jet Constituent Subtractor when using particle selector
         - Copying also user_info for the corrected jet and corrected constituents
