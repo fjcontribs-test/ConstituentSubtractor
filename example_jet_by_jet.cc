@@ -27,7 +27,7 @@
 
 #include "fastjet/ClusterSequenceArea.hh"
 #include "fastjet/Selector.hh"
-#include "fastjet/tools/JetMedianBackgroundEstimator.hh"
+#include "fastjet/tools/GridMedianBackgroundEstimator.hh"
 #include "ConstituentSubtractor.hh" // In external code, this should be fastjet/contrib/ConstituentSubtractor.hh
 
 #include "functions.hh"
@@ -54,10 +54,11 @@ int main(){
   // do the clustering with ghosts and get the jets
   //----------------------------------------------------------
   JetDefinition jet_def(antikt_algorithm, 0.7);
-  double ghost_area=0.01;  // the density of ghosts can be changed through this variable
-  AreaDefinition area_def(active_area_explicit_ghosts,GhostedAreaSpec(4.0,1,ghost_area));  // in this step, the ghosts are added among the constituents of the jets
+  double ghost_area=0.002;  // the density of ghosts can be changed through this variable
+  double max_eta=4.0;
+  AreaDefinition area_def(active_area_explicit_ghosts,GhostedAreaSpec(max_eta,1,ghost_area,0.,0));  // in this step, the ghosts are added among the constituents of the jets. Do not allowing smearing of ghosts (it should not matter for anti-kt)
 
-  ClusterSequenceArea clust_seq_hard(hard_event, jet_def, area_def);
+  ClusterSequence clust_seq_hard(hard_event, jet_def);
   ClusterSequenceArea clust_seq_full(full_event, jet_def, area_def);
 
   Selector sel_jets = SelectorNHardest(2) * SelectorAbsRapMax(3.0);
@@ -65,20 +66,13 @@ int main(){
   vector<PseudoJet> hard_jets = sel_jets(clust_seq_hard.inclusive_jets());
   vector<PseudoJet> full_jets = sel_jets(clust_seq_full.inclusive_jets());
 
- // create what we need for the background estimation
-  //----------------------------------------------------------
-  JetDefinition jet_def_for_rho(kt_algorithm, 0.4);
-  Selector rho_range =  SelectorAbsRapMax(3.0);
-  ClusterSequenceArea clust_seq_rho(full_event, jet_def, area_def);  
-
-  JetMedianBackgroundEstimator bge_rho(rho_range, jet_def_for_rho, area_def);
-  BackgroundJetScalarPtDensity *scalarPtDensity=new BackgroundJetScalarPtDensity();
-  bge_rho.set_jet_density_class(scalarPtDensity); // this changes the computation of pt of patches from vector sum to scalar sum. The scalar sum seems more reasonable.
+  //  background estimation
+  GridMedianBackgroundEstimator bge_rho(max_eta,0.55);
   bge_rho.set_particles(full_event);
 
   // subtractor:
   //----------------------------------------------------------
-  contrib::ConstituentSubtractor subtractor(&bge_rho);  
+  contrib::ConstituentSubtractor subtractor(&bge_rho);
 
  // by default, the masses of all particles are set to zero.
   // this sets the same background estimator to be used for deltaMass density, rho_m, as for pt density, rho:
